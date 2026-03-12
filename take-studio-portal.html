@@ -1,0 +1,1747 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>TAKE STUDIO · Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Space Grotesk',sans-serif;background:#060610;color:#e8e8f0;min-height:100vh;}
+.wrap{position:relative;min-height:100vh;overflow-x:hidden;}
+.grid-bg{position:fixed;inset:0;background-image:linear-gradient(rgba(160,100,255,0.07) 1px,transparent 1px),linear-gradient(90deg,rgba(160,100,255,0.07) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+.orb{position:fixed;border-radius:50%;filter:blur(90px);pointer-events:none;z-index:0;}
+.o1{width:420px;height:420px;background:rgba(160,80,255,0.18);top:-120px;right:-80px;}
+.o2{width:280px;height:280px;background:rgba(80,180,255,0.11);bottom:60px;left:-60px;}
+.o3{width:200px;height:200px;background:rgba(255,100,200,0.07);bottom:200px;right:40px;}
+
+/* TOPBAR */
+.topbar{position:sticky;top:0;z-index:100;border-bottom:1px solid rgba(160,100,255,0.2);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;background:rgba(10,8,30,0.92);backdrop-filter:blur(14px);}
+.logo{font-family:'Space Mono',monospace;font-size:16px;letter-spacing:3px;color:#e8e8f0;}
+.logo span{color:#c084fc;}
+.sys-ver{font-family:'Space Mono',monospace;font-size:10px;color:rgba(160,100,255,0.4);letter-spacing:1px;}
+.pill{display:flex;align-items:center;gap:7px;border-radius:20px;padding:5px 13px;font-size:11px;letter-spacing:1px;font-family:'Space Mono',monospace;border:1px solid;}
+.pill-p{background:rgba(160,100,255,0.1);border-color:rgba(160,100,255,0.3);color:#c084fc;}
+.pill-g{background:rgba(80,220,150,0.08);border-color:rgba(80,220,150,0.3);color:#4ade80;}
+.dot{width:6px;height:6px;border-radius:50%;animation:blink 2s ease-in-out infinite;}
+.dot-p{background:#a855f7;box-shadow:0 0 6px #a855f7;}
+.dot-g{background:#4ade80;box-shadow:0 0 6px #4ade80;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0.3;}}
+.tb-r{display:flex;align-items:center;gap:12px;}
+.out-btn{background:none;border:none;font-family:'Space Mono',monospace;font-size:10px;color:rgba(160,100,255,0.4);cursor:pointer;letter-spacing:1px;padding:0;transition:color .15s;}
+.out-btn:hover{color:#c084fc;}
+
+/* LOADING */
+#loading{position:fixed;inset:0;background:#060610;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:300;}
+.ring{width:52px;height:52px;border-radius:50%;border:2px solid rgba(160,100,255,0.15);border-top-color:#a855f7;animation:spin .8s linear infinite;margin-bottom:18px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.ring-txt{font-family:'Space Mono',monospace;font-size:11px;color:rgba(160,100,255,0.6);letter-spacing:2px;}
+
+/* SCREENS */
+.screen{display:none;position:relative;z-index:5;}
+
+/* ══ LOGIN / REGISTRO ══ */
+#s-login{min-height:calc(100vh - 53px);justify-content:center;align-items:center;padding:32px 20px;}
+.auth-box{width:100%;max-width:400px;}
+.auth-hd{text-align:center;margin-bottom:26px;}
+.auth-ico{width:64px;height:64px;border-radius:50%;background:rgba(160,100,255,0.1);border:1px solid rgba(160,100,255,0.3);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:26px;position:relative;}
+.auth-ico::before{content:'';position:absolute;inset:-5px;border-radius:50%;border:1px solid rgba(160,100,255,0.12);}
+.auth-ttl{font-size:22px;font-weight:600;background:linear-gradient(135deg,#e8e8f0 30%,#c084fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:4px;}
+.auth-sub{font-size:11px;color:rgba(160,150,200,0.5);letter-spacing:1px;font-family:'Space Mono',monospace;}
+.tabs{display:flex;gap:0;margin-bottom:22px;background:rgba(14,10,35,0.6);border-radius:10px;padding:4px;border:1px solid rgba(160,100,255,0.15);}
+.tab{flex:1;padding:8px;text-align:center;font-size:11px;font-weight:500;border-radius:8px;cursor:pointer;transition:all .2s;color:rgba(160,150,200,0.4);font-family:'Space Mono',monospace;letter-spacing:1px;border:none;background:none;}
+.tab.on{background:rgba(160,100,255,0.15);color:#c084fc;border:1px solid rgba(160,100,255,0.3);}
+.fg{margin-bottom:12px;}
+.fl{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:1.5px;color:rgba(160,100,255,0.6);margin-bottom:6px;display:block;}
+.fi{width:100%;padding:12px 15px;background:rgba(14,10,35,0.9);border:1px solid rgba(160,100,255,0.2);border-radius:10px;color:#e8e8f0;font-size:14px;font-family:'Space Grotesk',sans-serif;outline:none;transition:all .2s;}
+.fi::placeholder{color:rgba(160,150,200,0.2);}
+.fi:focus{border-color:rgba(160,100,255,0.6);box-shadow:0 0 0 3px rgba(160,100,255,0.07);}
+.fi-w{position:relative;}
+.eye{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:rgba(160,150,200,0.3);font-size:15px;padding:0;}
+.eye:hover{color:rgba(160,100,255,0.7);}
+.err-bar{background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);border-radius:8px;padding:10px 13px;font-size:12px;color:#f87171;margin-bottom:12px;display:none;font-family:'Space Mono',monospace;letter-spacing:.3px;}
+.info-bar{background:rgba(80,180,255,0.07);border:1px solid rgba(80,180,255,0.2);border-radius:8px;padding:10px 13px;font-size:12px;color:rgba(160,200,255,0.75);margin-bottom:12px;line-height:1.55;}
+.btn-main{width:100%;padding:13px;background:linear-gradient(135deg,#7c3aed,#a855f7);color:white;border:none;border-radius:10px;font-size:14px;font-weight:500;font-family:'Space Grotesk',sans-serif;cursor:pointer;transition:opacity .15s;box-shadow:0 0 28px rgba(124,58,237,0.3);}
+.btn-main:hover{opacity:.87;}
+.btn-main:disabled{opacity:.45;cursor:not-allowed;}
+.auth-ft{text-align:center;margin-top:16px;font-size:11px;color:rgba(160,150,200,0.28);font-family:'Space Mono',monospace;}
+.sw{color:rgba(160,100,255,0.6);cursor:pointer;text-decoration:underline;}
+.sw:hover{color:#c084fc;}
+
+/* ══ PORTAL CLIENTE ══ */
+.main{padding:28px 24px;max-width:820px;margin:0 auto;}
+.hero{margin-bottom:24px;}
+.sys-lbl{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;color:rgba(160,100,255,0.55);margin-bottom:7px;}
+.hero-nm{font-size:30px;font-weight:600;background:linear-gradient(135deg,#e8e8f0 30%,#c084fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.15;margin-bottom:5px;}
+.hero-sb{font-size:13px;color:rgba(200,190,230,0.5);}
+.card{background:rgba(14,10,35,0.9);border:1px solid rgba(160,100,255,0.22);border-radius:14px;padding:20px;margin-bottom:14px;position:relative;overflow:hidden;}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(160,100,255,0.6),transparent);}
+.card-ttl{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;color:rgba(160,100,255,0.7);margin-bottom:16px;}
+.prog-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;}
+.prog-lbl{font-size:14px;font-weight:500;}
+.prog-n{font-family:'Space Mono',monospace;font-size:24px;font-weight:700;color:#c084fc;}
+.bar-bg{height:4px;background:rgba(160,100,255,0.12);border-radius:2px;overflow:hidden;}
+.bar{height:100%;background:linear-gradient(90deg,#7c3aed,#c084fc);border-radius:2px;box-shadow:0 0 8px rgba(160,100,255,0.5);transition:width 1s cubic-bezier(.4,0,.2,1);}
+.alert-bar{display:flex;align-items:flex-start;gap:10px;background:rgba(239,68,68,0.07);border:1px solid rgba(239,68,68,0.25);border-radius:10px;padding:12px 15px;margin-bottom:14px;}
+.alert-txt{font-size:12px;color:rgba(240,180,180,0.85);flex:1;line-height:1.5;}
+
+/* WELCOME (sin fecha) */
+.welcome-box{background:rgba(160,100,255,0.06);border:1px solid rgba(160,100,255,0.22);border-radius:14px;padding:32px 24px;text-align:center;margin-bottom:14px;position:relative;overflow:hidden;}
+.welcome-box::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(160,100,255,0.6),transparent);}
+.welcome-ico{font-size:38px;margin-bottom:14px;}
+.welcome-ttl{font-size:20px;font-weight:600;color:#e8e8f0;margin-bottom:8px;}
+.welcome-txt{font-size:13px;color:rgba(160,150,200,0.55);margin-bottom:22px;line-height:1.7;}
+.btn-fecha{display:inline-flex;align-items:center;gap:9px;padding:13px 26px;background:linear-gradient(135deg,#7c3aed,#a855f7);color:white;border:none;border-radius:10px;font-size:14px;font-weight:500;font-family:'Space Grotesk',sans-serif;cursor:pointer;box-shadow:0 0 24px rgba(124,58,237,0.35);}
+.btn-fecha:hover{opacity:.87;}
+
+/* TIMELINE */
+.tl{display:flex;flex-direction:column;}
+.et{display:flex;gap:14px;}
+.et-l{display:flex;flex-direction:column;align-items:center;width:34px;flex-shrink:0;}
+.et-c{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-size:10px;font-weight:700;flex-shrink:0;}
+.c-done{background:rgba(124,58,237,0.25);border:1px solid rgba(124,58,237,0.6);color:#a78bfa;}
+.c-now{background:rgba(160,100,255,0.2);border:2px solid #a855f7;color:#c084fc;box-shadow:0 0 16px rgba(168,85,247,0.4);}
+.c-next{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);color:rgba(160,150,200,0.28);}
+.et-line{width:1px;flex:1;min-height:14px;margin:3px 0;}
+.l-done{background:rgba(124,58,237,0.4);}
+.l-now{background:linear-gradient(180deg,rgba(168,85,247,0.6),rgba(168,85,247,0.08));}
+.l-next{background:rgba(255,255,255,0.06);}
+.et-b{flex:1;padding-bottom:22px;}
+.et:last-child .et-b{padding-bottom:4px;}
+.et-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;padding-top:6px;}
+.et-nm{font-size:14px;font-weight:500;}
+.nm-done{color:rgba(160,150,200,0.4);}
+.nm-now{color:#e8e8f0;}
+.nm-next{color:rgba(160,150,200,0.25);}
+.et-tag{font-family:'Space Mono',monospace;font-size:9px;padding:2px 9px;border-radius:8px;letter-spacing:1px;white-space:nowrap;}
+.tg-done{background:rgba(124,58,237,0.15);border:1px solid rgba(124,58,237,0.3);color:#a78bfa;}
+.tg-now{background:rgba(168,85,247,0.15);border:1px solid rgba(168,85,247,0.5);color:#c084fc;}
+.tg-next{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);color:rgba(160,150,200,0.25);}
+.et-desc{font-size:12px;line-height:1.5;margin-bottom:8px;}
+.d-dim{color:rgba(160,150,200,0.38);}
+.d-act{color:rgba(200,190,230,0.65);}
+.tasks-box{background:rgba(160,100,255,0.05);border:1px solid rgba(160,100,255,0.18);border-radius:10px;padding:13px;}
+.task{display:flex;align-items:flex-start;gap:11px;padding:10px 0;border-bottom:1px solid rgba(160,100,255,0.07);cursor:pointer;transition:opacity .15s;}
+.task:last-child{border-bottom:none;padding-bottom:0;}
+.task:first-child{padding-top:0;}
+.chk{width:18px;height:18px;border-radius:4px;border:1px solid rgba(160,100,255,0.4);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;transition:all .2s;}
+.chk.on{background:rgba(160,100,255,0.25);border-color:#a855f7;box-shadow:0 0 6px rgba(168,85,247,0.3);}
+.chk.on::after{content:'✓';font-size:11px;color:#c084fc;}
+.tk-inf{flex:1;}
+.tk-nm{font-size:13px;color:#e8e8f0;margin-bottom:4px;line-height:1.35;}
+.tk-nm.done{text-decoration:line-through;color:rgba(160,150,200,0.3);}
+.tk-v{display:inline-flex;align-items:center;gap:5px;font-family:'Space Mono',monospace;font-size:9px;padding:2px 9px;border-radius:6px;letter-spacing:.3px;}
+.v-r{background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);color:#f87171;}
+.v-y{background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.25);color:#fbbf24;}
+.v-g{background:rgba(80,220,150,0.08);border:1px solid rgba(80,220,150,0.2);color:#4ade80;}
+.v-done{background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.25);color:#a78bfa;}
+
+/* STATS */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+.stat-c{background:rgba(14,10,35,0.9);border:1px solid rgba(160,100,255,0.15);border-radius:12px;padding:16px;position:relative;overflow:hidden;}
+.stat-c::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(160,100,255,0.4),transparent);}
+.stat-n{font-family:'Space Mono',monospace;font-size:32px;font-weight:700;color:#c084fc;line-height:1;margin-bottom:5px;}
+.stat-l{font-size:11px;color:rgba(160,150,200,0.45);letter-spacing:.5px;}
+
+/* ACCIONES */
+.acciones{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+.btn-ac{display:flex;align-items:center;justify-content:center;gap:9px;padding:13px;border-radius:12px;font-size:13px;font-weight:500;font-family:'Space Grotesk',sans-serif;cursor:pointer;transition:all .18s;border:none;}
+.btn-wsp{background:linear-gradient(135deg,#128c3e,#25d366);color:#fff;box-shadow:0 0 18px rgba(37,211,102,0.2);}
+.btn-wsp:hover{opacity:.88;}
+.btn-up{background:rgba(14,10,35,0.9);color:#c084fc;border:1px solid rgba(160,100,255,0.35);}
+.btn-up:hover{border-color:rgba(160,100,255,0.65);}
+
+/* MODALS */
+.modal-bg{position:fixed;inset:0;background:rgba(6,6,16,0.88);backdrop-filter:blur(8px);z-index:500;display:none;align-items:center;justify-content:center;padding:20px;}
+.modal-box{background:#0e0a23;border:1px solid rgba(160,100,255,0.3);border-radius:16px;padding:24px;width:100%;max-width:460px;position:relative;max-height:90vh;overflow-y:auto;}
+.modal-box::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(160,100,255,0.7),transparent);border-radius:16px 16px 0 0;}
+.modal-ttl{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:2px;color:rgba(160,100,255,0.7);margin-bottom:18px;}
+.modal-x{position:absolute;top:16px;right:16px;background:none;border:none;color:rgba(160,150,200,0.35);font-size:18px;cursor:pointer;transition:color .15s;}
+.modal-x:hover{color:#c084fc;}
+.mfg{margin-bottom:12px;}
+.mfl{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:1.5px;color:rgba(160,100,255,0.6);margin-bottom:6px;display:block;}
+.mfi{width:100%;padding:10px 12px;background:rgba(6,4,20,0.9);border:1px solid rgba(160,100,255,0.2);border-radius:8px;color:#e8e8f0;font-size:13px;font-family:'Space Grotesk',sans-serif;outline:none;transition:all .2s;}
+.mfi:focus{border-color:rgba(160,100,255,0.55);}
+.mfi::placeholder{color:rgba(160,150,200,0.18);}
+select.mfi option{background:#0e0a23;}
+.modal-ft{display:flex;gap:10px;margin-top:18px;}
+.btn-sv{flex:1;padding:12px;background:linear-gradient(135deg,#7c3aed,#a855f7);color:white;border:none;border-radius:10px;font-size:13px;font-weight:500;font-family:'Space Grotesk',sans-serif;cursor:pointer;transition:opacity .15s;}
+.btn-sv:hover{opacity:.87;}
+.btn-sv:disabled{opacity:.4;cursor:not-allowed;}
+.btn-cl{padding:12px 20px;background:rgba(14,10,35,0.9);color:rgba(200,190,230,0.55);border:1px solid rgba(160,100,255,0.18);border-radius:10px;font-size:13px;font-family:'Space Grotesk',sans-serif;cursor:pointer;}
+.btn-cl:hover{border-color:rgba(160,100,255,0.4);}
+
+/* UPLOAD */
+.drop-z{border:1.5px dashed rgba(160,100,255,0.3);border-radius:12px;padding:28px 20px;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:12px;position:relative;}
+.drop-z:hover,.drop-z.over{border-color:rgba(160,100,255,0.65);background:rgba(160,100,255,0.05);}
+.drop-z input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.f-list{display:flex;flex-direction:column;gap:7px;margin-bottom:12px;max-height:140px;overflow-y:auto;}
+.f-item{display:flex;align-items:center;gap:9px;background:rgba(160,100,255,0.06);border:1px solid rgba(160,100,255,0.14);border-radius:8px;padding:8px 11px;}
+.f-nm{font-size:12px;color:#e8e8f0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.f-sz{font-family:'Space Mono',monospace;font-size:10px;color:rgba(160,150,200,0.38);}
+.f-del{background:none;border:none;color:rgba(239,68,68,0.4);cursor:pointer;font-size:14px;padding:0;}
+.up-ok{text-align:center;padding:20px 0;display:none;}
+
+/* FAB */
+.fab{position:fixed;bottom:24px;right:22px;z-index:400;width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#128c3e,#25d366);border:none;cursor:pointer;box-shadow:0 4px 20px rgba(37,211,102,0.4);display:none;align-items:center;justify-content:center;font-size:22px;transition:transform .18s;}
+.fab:hover{transform:scale(1.08);}
+
+/* ══ ADMIN ══ */
+.adm-main{padding:28px 24px;max-width:1100px;margin:0 auto;}
+.adm-hd{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:26px;}
+.adm-lbl{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:2px;color:rgba(160,100,255,0.55);margin-bottom:5px;}
+.adm-h1{font-size:26px;font-weight:600;background:linear-gradient(135deg,#e8e8f0 30%,#c084fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.btn-new{display:flex;align-items:center;gap:8px;padding:11px 18px;background:linear-gradient(135deg,#7c3aed,#a855f7);color:white;border:none;border-radius:10px;font-size:13px;font-weight:500;font-family:'Space Grotesk',sans-serif;cursor:pointer;box-shadow:0 0 18px rgba(124,58,237,0.25);}
+.btn-new:hover{opacity:.87;}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;margin-bottom:28px;}
+.cc{background:rgba(14,10,35,0.9);border:1px solid rgba(160,100,255,0.2);border-radius:14px;padding:18px;position:relative;overflow:hidden;transition:border-color .2s;}
+.cc::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(160,100,255,0.45),transparent);}
+.cc:hover{border-color:rgba(160,100,255,0.42);}
+.cc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.cc-av{width:38px;height:38px;border-radius:50%;background:rgba(160,100,255,0.15);border:1px solid rgba(160,100,255,0.3);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:#c084fc;font-family:'Space Mono',monospace;}
+.cc-dias{font-family:'Space Mono',monospace;font-size:9px;padding:3px 9px;border-radius:8px;letter-spacing:1px;background:rgba(168,85,247,0.1);border:1px solid rgba(168,85,247,0.28);color:#c084fc;}
+.cc-dias.warn{background:rgba(239,68,68,0.08);border-color:rgba(239,68,68,0.28);color:#f87171;}
+.cc-nm{font-size:15px;font-weight:600;color:#e8e8f0;margin-bottom:2px;}
+.cc-fecha{font-size:12px;color:rgba(160,150,200,0.48);margin-bottom:4px;}
+.cc-et{font-family:'Space Mono',monospace;font-size:9px;color:rgba(160,100,255,0.5);margin-bottom:7px;}
+.cc-pb{height:3px;background:rgba(160,100,255,0.1);border-radius:2px;overflow:hidden;margin-bottom:3px;}
+.cc-pf{height:100%;background:linear-gradient(90deg,#7c3aed,#c084fc);border-radius:2px;}
+.cc-pl{font-family:'Space Mono',monospace;font-size:9px;color:rgba(160,100,255,0.38);margin-bottom:10px;}
+.cc-acts{display:flex;gap:8px;}
+.cc-btn{flex:1;padding:8px;border-radius:8px;font-size:11px;font-weight:500;font-family:'Space Grotesk',sans-serif;cursor:pointer;transition:all .15s;border:none;}
+.cc-ed{background:rgba(160,100,255,0.1);color:#c084fc;border:1px solid rgba(160,100,255,0.22);}
+.cc-ed:hover{background:rgba(160,100,255,0.2);}
+.cc-dl{background:rgba(239,68,68,0.07);color:#f87171;border:1px solid rgba(239,68,68,0.2);}
+.cc-dl:hover{background:rgba(239,68,68,0.14);}
+
+/* ADMIN MODAL */
+.modal-lg{max-width:620px;}
+.mg{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+.mg .full{grid-column:1/-1;}
+.cred-box{background:rgba(80,180,255,0.06);border:1px solid rgba(80,180,255,0.2);border-radius:8px;padding:11px 13px;font-size:12px;color:rgba(160,200,255,0.75);margin-bottom:14px;line-height:1.6;display:none;}
+.tasks-sec{margin-top:16px;}
+.tasks-sec-lbl{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:1.5px;color:rgba(160,100,255,0.6);margin-bottom:10px;display:block;}
+.ta-row{display:flex;align-items:center;gap:7px;margin-bottom:8px;}
+.ta-row .t-tx{flex:1;}
+.ta-row .t-vc{width:115px;flex-shrink:0;}
+.ta-row .t-ug{width:86px;flex-shrink:0;}
+.btn-add-t{padding:8px 13px;background:rgba(160,100,255,0.08);border:1px solid rgba(160,100,255,0.2);border-radius:8px;color:#c084fc;font-size:12px;font-family:'Space Grotesk',sans-serif;cursor:pointer;}
+.btn-add-t:hover{background:rgba(160,100,255,0.17);}
+.btn-del-t{background:none;border:none;color:rgba(239,68,68,0.38);cursor:pointer;font-size:16px;padding:0;flex-shrink:0;}
+.btn-del-t:hover{color:#f87171;}
+
+/* TOAST */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:#0e0a23;border:1px solid rgba(160,100,255,0.35);border-radius:10px;padding:11px 22px;font-size:13px;color:#c084fc;font-family:'Space Mono',monospace;letter-spacing:.5px;z-index:1000;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.ok{border-color:rgba(80,220,150,0.35);color:#4ade80;}
+.toast.err{border-color:rgba(239,68,68,0.35);color:#f87171;}
+.empty{text-align:center;padding:48px 20px;color:rgba(160,150,200,0.32);font-size:13px;grid-column:1/-1;}
+.empty-i{font-size:34px;margin-bottom:12px;opacity:.35;}
+.footer-s{text-align:center;padding:22px;font-family:'Space Mono',monospace;font-size:10px;color:rgba(160,100,255,0.2);letter-spacing:1.5px;}
+
+/* ══ PACKS / SERVICIOS ══ */
+.packs-sec{margin-bottom:14px;}
+.packs-ttl{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;color:rgba(160,100,255,0.7);margin-bottom:14px;}
+.packs-grid{display:flex;flex-direction:column;gap:12px;}
+.pack-card{border-radius:14px;overflow:hidden;position:relative;}
+.pack-card.contratado{border:1px solid rgba(80,220,150,0.35);background:rgba(14,10,35,0.9);}
+.pack-card.bloqueado{border:1px solid rgba(255,255,255,0.08);background:rgba(14,10,35,0.5);}
+.pack-top{padding:16px 18px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;gap:12px;}
+.pack-badge{font-family:'Space Mono',monospace;font-size:9px;padding:3px 10px;border-radius:8px;letter-spacing:1px;white-space:nowrap;flex-shrink:0;}
+.badge-ok{background:rgba(80,220,150,0.12);border:1px solid rgba(80,220,150,0.35);color:#4ade80;}
+.badge-lock{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:rgba(160,150,200,0.35);}
+.pack-nom{font-size:15px;font-weight:600;flex:1;}
+.nom-ok{color:#e8e8f0;}
+.nom-lock{color:rgba(160,150,200,0.4);}
+.pack-precio{font-family:'Space Mono',monospace;font-size:13px;font-weight:700;color:#c084fc;white-space:nowrap;}
+.pack-precio.lock-p{color:rgba(160,100,255,0.35);}
+.pack-body{padding:0 18px 16px;display:none;}
+.pack-body.open{display:block;}
+.pack-sec-nm{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:1.5px;color:rgba(160,100,255,0.5);margin:12px 0 7px;}
+.pack-items{list-style:none;display:flex;flex-direction:column;gap:5px;}
+.pack-items li{font-size:12px;color:rgba(200,190,230,0.65);display:flex;align-items:flex-start;gap:8px;line-height:1.4;}
+.pack-items li::before{content:'·';color:rgba(160,100,255,0.5);flex-shrink:0;margin-top:1px;}
+.pack-items.lock-items li{color:rgba(160,150,200,0.28);}
+.pack-items.lock-items li::before{color:rgba(160,150,200,0.15);}
+.pack-cta{margin-top:14px;display:flex;gap:9px;flex-wrap:wrap;}
+.btn-contratar{display:flex;align-items:center;gap:7px;padding:11px 18px;background:linear-gradient(135deg,#128c3e,#25d366);color:white;border:none;border-radius:10px;font-size:13px;font-weight:500;font-family:'Space Grotesk',sans-serif;cursor:pointer;box-shadow:0 0 16px rgba(37,211,102,0.25);}
+.btn-contratar:hover{opacity:.88;}
+.btn-consultar{display:flex;align-items:center;gap:7px;padding:11px 18px;background:rgba(160,100,255,0.1);color:#c084fc;border:1px solid rgba(160,100,255,0.3);border-radius:10px;font-size:13px;font-weight:500;font-family:'Space Grotesk',sans-serif;cursor:pointer;}
+.btn-consultar:hover{background:rgba(160,100,255,0.18);}
+.promo-box{background:rgba(239,68,68,0.07);border:1px solid rgba(239,68,68,0.25);border-radius:10px;padding:12px 15px;margin-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.promo-txt{flex:1;font-size:12px;color:rgba(240,180,180,0.85);line-height:1.5;}
+.promo-timer{font-family:'Space Mono',monospace;font-size:18px;font-weight:700;color:#f87171;white-space:nowrap;}
+.lock-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;}
+.lock-ico{font-size:18px;opacity:.15;}
+.chevron{font-size:12px;color:rgba(160,100,255,0.4);transition:transform .2s;flex-shrink:0;}
+.chevron.open{transform:rotate(180deg);}
+
+/* ══ 3 TABS ══ */
+.tabs-nav{display:flex;background:rgba(10,8,28,0.98);border-bottom:1px solid rgba(160,100,255,0.18);position:sticky;top:53px;z-index:90;}
+.tab-btn{flex:1;padding:16px 8px 13px;text-align:center;cursor:pointer;border:none;background:none;border-bottom:3px solid transparent;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:7px;}
+.tab-btn .tab-ico{font-size:20px;line-height:1;}
+.tab-btn .tab-lbl{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:1.5px;color:rgba(160,150,200,0.35);}
+.tab-btn.active{border-bottom-color:#a855f7;background:rgba(160,100,255,0.06);}
+.tab-btn.active .tab-lbl{color:#c084fc;}
+.tab-pane{display:none;padding:16px 18px;}
+.tab-pane.active{display:block;}
+/* perfil info rows */
+.info-rows{display:flex;flex-direction:column;}
+.info-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid rgba(160,100,255,0.08);}
+.info-row:last-child{border-bottom:none;}
+.ir-lbl{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:1px;color:rgba(160,100,255,0.5);}
+.ir-val{font-size:12px;color:#e8e8f0;font-weight:500;text-align:right;}
+.perfil-av{width:60px;height:60px;border-radius:50%;background:rgba(160,100,255,0.15);border:2px solid rgba(160,100,255,0.4);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#c084fc;font-family:'Space Mono',monospace;margin:0 auto 14px;}
+.perfil-nm{text-align:center;font-size:18px;font-weight:600;color:#e8e8f0;margin-bottom:4px;}
+.perfil-sub{text-align:center;font-family:'Space Mono',monospace;font-size:9px;color:rgba(160,100,255,0.5);letter-spacing:2px;margin-bottom:18px;}
+/* adicionales */
+.add-card{border:1px solid rgba(160,100,255,0.15);border-radius:10px;padding:12px;background:rgba(14,10,35,0.6);display:flex;align-items:flex-start;gap:11px;margin-bottom:9px;}
+.add-ico{width:36px;height:36px;border-radius:8px;background:rgba(160,100,255,0.12);border:1px solid rgba(160,100,255,0.22);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+.add-inf{flex:1;}
+.add-nm{font-size:12px;font-weight:500;color:#e8e8f0;margin-bottom:2px;}
+.add-desc{font-size:10px;color:rgba(160,150,200,0.5);margin-bottom:6px;line-height:1.35;}
+.add-bot{display:flex;align-items:center;justify-content:space-between;gap:6px;}
+.add-precio{font-family:'Space Mono',monospace;font-size:12px;font-weight:700;color:#c084fc;}
+.btn-add-wsp{padding:6px 11px;background:linear-gradient(135deg,#128c3e,#25d366);color:#fff;border:none;border-radius:7px;font-size:10px;font-weight:500;cursor:pointer;}
+.promo-tag-r{font-family:'Space Mono',monospace;font-size:7px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.28);border-radius:5px;padding:2px 7px;color:#f87171;margin-top:3px;display:inline-block;}
+
+
+/* ══ SECCIONES EXTRAS ══ */
+.sec-card{background:rgba(14,10,35,0.9);border:1px solid rgba(160,100,255,0.22);border-radius:12px;padding:16px;margin-bottom:12px;position:relative;overflow:hidden;}
+.sec-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(160,100,255,0.6),transparent);}
+.sec-ttl{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:2px;color:rgba(160,100,255,0.7);margin-bottom:13px;}
+.field-lbl{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:1.5px;color:rgba(160,100,255,0.6);margin-bottom:5px;display:block;margin-top:11px;}
+.field-lbl:first-child{margin-top:0;}
+.field-input{width:100%;padding:10px 12px;background:rgba(6,4,20,0.9);border:1px solid rgba(160,100,255,0.2);border-radius:8px;color:#e8e8f0;font-size:13px;font-family:inherit;outline:none;}
+.field-input:focus{border-color:rgba(160,100,255,0.55);}
+.songs-list{display:flex;flex-direction:column;gap:6px;margin-top:7px;margin-bottom:4px;}
+.song-row{display:flex;align-items:center;gap:10px;padding:9px 11px;background:rgba(160,100,255,0.06);border:1px solid rgba(160,100,255,0.14);border-radius:8px;cursor:pointer;transition:all .15s;}
+.song-row:hover,.song-row.sel{background:rgba(160,100,255,0.16);border-color:rgba(160,100,255,0.45);}
+.song-num{font-family:'Space Mono',monospace;font-size:8px;color:rgba(160,100,255,0.5);width:16px;}
+.song-nm{font-size:12px;color:#e8e8f0;flex:1;}
+.song-art{font-size:11px;color:rgba(160,150,200,0.45);}
+.opciones-wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:4px;}
+.op-chip{padding:9px 5px;border:1px solid rgba(160,100,255,0.2);border-radius:8px;background:rgba(14,10,35,0.9);color:rgba(200,190,230,0.5);font-size:11px;text-align:center;cursor:pointer;transition:all .15s;}
+.op-chip:hover,.op-chip.sel{background:rgba(160,100,255,0.16);border-color:rgba(160,100,255,0.5);color:#c084fc;}
+.semanas-wrap{display:flex;flex-direction:column;gap:6px;margin-bottom:4px;}
+.sem-row{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:rgba(160,100,255,0.05);border:1px solid rgba(160,100,255,0.14);border-radius:8px;cursor:pointer;font-size:12px;color:rgba(200,190,230,0.6);transition:all .15s;}
+.sem-row:hover,.sem-row.sel{background:rgba(160,100,255,0.16);border-color:rgba(160,100,255,0.45);color:#e8e8f0;}
+.sem-disp{font-family:'Space Mono',monospace;font-size:8px;color:rgba(80,220,150,0.7);}
+.sem-ocup{font-family:'Space Mono',monospace;font-size:8px;color:#f87171;}
+.btn-enviar{width:100%;padding:12px;background:linear-gradient(135deg,#7c3aed,#a855f7);color:white;border:none;border-radius:9px;font-size:13px;font-weight:500;cursor:pointer;margin-top:12px;font-family:'Space Mono',monospace;letter-spacing:1px;}
+.btn-enviar:disabled{opacity:.5;cursor:not-allowed;}
+.contador-box{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;background:rgba(160,100,255,0.08);border:1px solid rgba(160,100,255,0.25);border-radius:9px;margin-bottom:10px;}
+.contador-lbl{font-size:12px;color:rgba(200,190,230,0.7);}
+.contador-n{font-family:'Space Mono',monospace;font-size:20px;font-weight:700;color:#c084fc;}
+.upsell-box{background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.2);border-radius:9px;padding:12px 14px;margin-top:10px;display:flex;align-items:center;gap:12px;}
+.upsell-txt{font-size:11px;color:rgba(240,180,180,0.85);flex:1;line-height:1.5;}
+.btn-upsell{padding:8px 12px;background:linear-gradient(135deg,#128c3e,#25d366);color:#fff;border:none;border-radius:8px;font-size:11px;font-weight:500;cursor:pointer;white-space:nowrap;}
+
+
+/* ══ FORMULARIOS EMBEBIDOS EN ETAPA ══ */
+.etapa-form{background:rgba(160,100,255,0.04);border:1px solid rgba(160,100,255,0.15);border-radius:10px;padding:13px;}
+.ef-ttl{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:2px;color:rgba(160,100,255,0.6);margin-bottom:2px;}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="grid-bg"></div>
+<div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">TAKE<span> STUDIO</span></div>
+  <div id="tr-login"><div class="sys-ver">PORTAL CLIENTE</div></div>
+  <div id="tr-portal" style="display:none;" class="tb-r">
+    <div class="pill pill-p"><div class="dot dot-p"></div>PROYECTO ACTIVO</div>
+    <button class="out-btn" onclick="doLogout()">SALIR ↩</button>
+  </div>
+  <div id="tr-admin" style="display:none;" class="tb-r">
+    <div class="pill pill-g"><div class="dot dot-g"></div>ADMIN</div>
+    <button class="out-btn" onclick="doLogout()">SALIR ↩</button>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div id="loading">
+  <div class="ring"></div>
+  <div class="ring-txt" id="load-txt">CARGANDO...</div>
+</div>
+
+<!-- ══ LOGIN / REGISTRO ══ -->
+<div id="s-login" class="screen" style="display:flex;">
+  <div class="auth-box">
+    <div class="auth-hd">
+      <div class="auth-ico">✦</div>
+      <div class="auth-ttl" id="auth-ttl">Bienvenida</div>
+      <div class="auth-sub">// TAKE STUDIO · PORTAL</div>
+    </div>
+    <div class="tabs">
+      <button class="tab on" id="tab-in" onclick="switchTab('in')">INGRESAR</button>
+      <button class="tab" id="tab-re" onclick="switchTab('re')">PRIMERA VEZ</button>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="f-login">
+      <div class="fg">
+        <label class="fl">// USUARIO</label>
+        <input class="fi" id="l-user" type="text" placeholder="nombre apellido" autocomplete="username" spellcheck="false"/>
+      </div>
+      <div class="fg">
+        <label class="fl">// CONTRASEÑA</label>
+        <div class="fi-w">
+          <input class="fi" id="l-pass" type="password" placeholder="Tu contraseña" style="padding-right:42px"/>
+          <button class="eye" onclick="toggleEye('l-pass')">👁</button>
+        </div>
+      </div>
+      <div class="err-bar" id="l-err"></div>
+      <button class="btn-main" id="btn-li" onclick="doLogin()">Ingresar al portal</button>
+      <div class="auth-ft">¿Primera vez? <span class="sw" onclick="switchTab('re')">Creá tu cuenta acá</span></div>
+    </div>
+
+    <!-- REGISTRO -->
+    <div id="f-reg" style="display:none;">
+      <div class="info-bar">
+        ℹ Take Studio te asignó un <strong>usuario</strong> (tu nombre y apellido) y una <strong>contraseña inicial</strong> (tu nombre + 2026).<br>
+        Ingresalos acá para activar tu portal y elegir tu nueva contraseña.
+      </div>
+      <div class="fg">
+        <label class="fl">// USUARIO (tal como te lo dieron)</label>
+        <input class="fi" id="r-user" type="text" placeholder="valentina garcia" spellcheck="false"/>
+      </div>
+      <div class="fg">
+        <label class="fl">// CONTRASEÑA INICIAL (te la dio Take Studio)</label>
+        <div class="fi-w">
+          <input class="fi" id="r-pass-init" type="password" placeholder="valentina2026" style="padding-right:42px"/>
+          <button class="eye" onclick="toggleEye('r-pass-init')">👁</button>
+        </div>
+      </div>
+      <div class="fg">
+        <label class="fl">// NUEVA CONTRASEÑA (la que vas a usar de ahora en más)</label>
+        <div class="fi-w">
+          <input class="fi" id="r-pass-new" type="password" placeholder="Mínimo 6 caracteres" style="padding-right:42px"/>
+          <button class="eye" onclick="toggleEye('r-pass-new')">👁</button>
+        </div>
+      </div>
+      <div class="err-bar" id="r-err"></div>
+      <button class="btn-main" id="btn-re" onclick="doRegister()">Activar mi portal</button>
+      <div class="auth-ft">¿Ya tenés cuenta? <span class="sw" onclick="switchTab('in')">Ingresá acá</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PORTAL CLIENTE ══ -->
+<div id="s-portal" class="screen">
+  <!-- HERO siempre visible -->
+  <div class="main" style="padding-bottom:0;">
+    <div class="hero">
+      <div class="sys-lbl">// TAKE STUDIO · PORTAL DE CLIENTE</div>
+      <div class="hero-nm" id="p-name">—</div>
+      <div class="hero-sb" id="p-sub">Sus 15 años</div>
+    </div>
+    <!-- Sin fecha: bienvenida -->
+    <div id="p-welcome" class="welcome-box" style="display:none;">
+      <div class="welcome-ico">🌟</div>
+      <div class="welcome-ttl">¡Tu portal está activado!</div>
+      <div class="welcome-txt">Para comenzar el proceso, necesitamos saber la <strong style="color:#c084fc;">fecha de tu fiesta</strong>.<br>A partir de ahí calculamos todas tus fechas y tareas.</div>
+      <button class="btn-fecha" onclick="openModal('m-fecha')">📅 Ingresar la fecha de mi fiesta</button>
+    </div>
+  </div>
+
+  <!-- Portal activo con 3 tabs -->
+  <div id="p-active" style="display:none;">
+    <!-- barra de progreso -->
+    <div class="main" style="padding-top:0;padding-bottom:0;">
+      <div id="p-alert" class="alert-bar" style="display:none;">
+        <div style="font-size:16px;margin-top:1px;">⚠</div>
+        <div class="alert-txt" id="p-alert-txt"></div>
+      </div>
+      <div class="card" style="margin-bottom:0;border-radius:0;border-left:none;border-right:none;border-top:none;">
+        <div class="prog-row">
+          <div class="prog-lbl">Progreso general</div>
+          <div class="prog-n" id="p-pct">0%</div>
+        </div>
+        <div class="bar-bg"><div class="bar" id="p-bar" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- TABS NAV -->
+    <div class="tabs-nav">
+      <button class="tab-btn active" id="tbtn-tareas" onclick="switchPortalTab('tareas')">
+        <span class="tab-ico">📋</span>
+        <span class="tab-lbl">MIS TAREAS</span>
+      </button>
+      <button class="tab-btn" id="tbtn-contratado" onclick="switchPortalTab('contratado')">
+        <span class="tab-ico">✨</span>
+        <span class="tab-lbl">CONTRATADO</span>
+      </button>
+      <button class="tab-btn" id="tbtn-perfil" onclick="switchPortalTab('perfil')">
+        <span class="tab-ico">👤</span>
+        <span class="tab-lbl">MI PERFIL</span>
+      </button>
+    </div>
+
+    <!-- ══ TAB 1: MIS TAREAS ══ -->
+    <div id="tab-tareas" class="tab-pane active">
+
+      <div class="two-col">
+        <div class="stat-c"><div class="stat-n" id="p-dias">--</div><div class="stat-l">días para la fiesta</div></div>
+        <div class="stat-c"><div class="stat-n" id="p-rev">3</div><div class="stat-l">revisiones incluidas</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-ttl">// ETAPAS DEL PROYECTO</div>
+        <div class="tl" id="p-tl"></div>
+      </div>
+
+    </div>
+        <label class="field-lbl">PEGÁ EL LINK CON TU SELECCIÓN</label>
+        <input class="field-input" id="sel-link" placeholder="https://photos.google.com/share/..." oninput="actualizarContador()"/>
+        <p style="font-size:10px;color:rgba(160,150,200,0.45);margin-top:6px;line-height:1.5;">Tu pack incluye <strong style="color:#c084fc;">10 fotos ampliación</strong> y <strong style="color:#c084fc;">20 fotos álbum</strong>. Seleccioná las mejores en Google Photos y pegá el link acá.</p>
+        <button class="btn-enviar" onclick="enviarSeleccion()">Enviar selección ↗</button>
+        <!-- Upsell impresiones adicionales -->
+        <div class="upsell-box" id="upsell-impresiones" style="display:none;">
+          <div class="upsell-txt">¿Querés más impresiones? Podés sumar fotos adicionales con descuento.</div>
+          <button class="btn-upsell" onclick="consultarAdicional('Impresiones adicionales')">💬 Agregar</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ══ TAB 2: CONTRATADO ══ -->
+    <div id="tab-contratado" class="tab-pane">
+      <div id="packs-grid"></div>
+      <div class="card" style="margin-top:4px;">
+        <div class="card-ttl">// SERVICIOS ADICIONALES</div>
+        <div class="add-card">
+          <div class="add-ico">🚁</div>
+          <div class="add-inf">
+            <div class="add-nm">Drone 4K para el book</div>
+            <div class="add-desc">Tomas aéreas espectaculares en la locación del book.</div>
+            <div class="add-bot"><div><div class="add-precio">Consultá precio</div></div><button class="btn-add-wsp" onclick="consultarAdicional('Drone 4K para el book')">💬 Consultar</button></div>
+          </div>
+        </div>
+        <div class="add-card">
+          <div class="add-ico">🎬</div>
+          <div class="add-inf">
+            <div class="add-nm">Video entrada al salón</div>
+            <div class="add-desc">Video editado para proyectar en tu entrada a la fiesta.</div>
+            <div class="add-bot"><div><div class="add-precio">Consultá precio</div></div><button class="btn-add-wsp" onclick="consultarAdicional('Video especial para entrada al salón')">💬 Consultar</button></div>
+          </div>
+        </div>
+        <div class="add-card">
+          <div class="add-ico">📸</div>
+          <div class="add-inf">
+            <div class="add-nm">Álbum premium 30x30</div>
+            <div class="add-desc">Fotolibro tapa dura 15 hojas con las mejores fotos.</div>
+            <div class="add-bot"><div><div class="add-precio">Consultá precio</div></div><button class="btn-add-wsp" onclick="consultarAdicional('Álbum premium 30x30')">💬 Consultar</button></div>
+          </div>
+        </div>
+        <div class="add-card" style="margin-bottom:0;">
+          <div class="add-ico">✨</div>
+          <div class="add-inf">
+            <div class="add-nm">Final con FX en vivo</div>
+            <div class="add-desc">Editor en vivo genera el video final durante la fiesta.</div>
+            <div class="add-bot"><div><div class="add-precio">Consultá precio</div></div><button class="btn-add-wsp" onclick="consultarAdicional('Final con FX en vivo')">💬 Consultar</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ TAB 3: MI PERFIL ══ -->
+    <div id="tab-perfil" class="tab-pane">
+      <div class="card">
+        <div class="perfil-av" id="perfil-av">--</div>
+        <div class="perfil-nm" id="perfil-nm">—</div>
+        <div class="perfil-sub">// PORTAL TAKE STUDIO</div>
+        <div class="info-rows">
+          <div class="info-row"><div class="ir-lbl">QUINCEAÑERA</div><div class="ir-val" id="pi-nombre">—</div></div>
+          <div class="info-row"><div class="ir-lbl">PADRES</div><div class="ir-val" id="pi-padres">—</div></div>
+          <div class="info-row"><div class="ir-lbl">FECHA DE FIESTA</div><div class="ir-val" id="pi-fecha">—</div></div>
+          <div class="info-row"><div class="ir-lbl">SALÓN</div><div class="ir-val" id="pi-salon">—</div></div>
+          <div class="info-row"><div class="ir-lbl">CIUDAD</div><div class="ir-val" id="pi-ciudad">—</div></div>
+          <div class="info-row"><div class="ir-lbl">PACK</div><div class="ir-val" id="pi-pack" style="color:#c084fc;">—</div></div>
+          <div class="info-row"><div class="ir-lbl">REVISIONES</div><div class="ir-val" id="pi-rev">3 incluidas</div></div>
+        </div>
+      </div>
+      <div class="acciones">
+        <button class="btn-ac btn-wsp" onclick="abrirWsp()"><span style="font-size:17px;">💬</span> WhatsApp</button>
+        <button class="btn-ac btn-up" onclick="openModal('m-upload')"><span style="font-size:17px;">📎</span> Subir archivos</button>
+      </div>
+      <button class="out-btn" style="width:100%;margin-top:10px;" onclick="doLogout()">↩ CERRAR SESIÓN</button>
+    </div>
+
+  </div><!-- /p-active -->
+  <div class="footer-s">TAKE STUDIO · TODOS LOS DERECHOS RESERVADOS</div>
+</div>
+
+<!-- ══ ADMIN ══ -->
+<div id="s-admin" class="screen">
+  <div class="adm-main">
+    <div class="adm-hd">
+      <div>
+        <div class="adm-lbl">// TAKE STUDIO · ADMINISTRACIÓN</div>
+        <div class="adm-h1">Mis clientas</div>
+      </div>
+      <button class="btn-new" onclick="openAdminModal(null)"><span style="font-size:16px;">+</span> Nueva clienta</button>
+    </div>
+    <div class="grid" id="grid">
+      <div class="empty"><div class="empty-i">✦</div>Cargando...</div>
+    </div>
+  </div>
+  <div class="footer-s">TAKE STUDIO · PANEL ADMIN</div>
+</div>
+
+<!-- FAB -->
+<button class="fab" id="fab" onclick="abrirWsp()">💬</button>
+
+<!-- MODAL FECHA (cliente) -->
+<div class="modal-bg" id="m-fecha" onclick="bgClose(event,'m-fecha')">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-ttl">// FECHA DE TU FIESTA</div>
+    <button class="modal-x" onclick="closeModal('m-fecha')">✕</button>
+    <div class="info-bar" style="margin-bottom:14px;">
+      Con esta fecha calculamos automáticamente todas tus fechas de entrega y tareas 🌟
+    </div>
+    <div class="mfg">
+      <label class="mfl">// ¿CUÁNDO ES TU FIESTA?</label>
+      <input class="mfi" id="mf-fecha" type="date"/>
+    </div>
+    <div class="mfg">
+      <label class="mfl">// SALÓN / LUGAR</label>
+      <input class="mfi" id="mf-salon" placeholder="Salón Crystal, Quinta Las Rosas..."/>
+    </div>
+    <div class="mfg">
+      <label class="mfl">// CIUDAD</label>
+      <input class="mfi" id="mf-ciudad" placeholder="Buenos Aires"/>
+    </div>
+    <div class="err-bar" id="mf-err"></div>
+    <div class="modal-ft">
+      <button class="btn-cl" onclick="closeModal('m-fecha')">Cancelar</button>
+      <button class="btn-sv" id="btn-mf-sv" onclick="guardarFecha()">Guardar fecha</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL UPLOAD -->
+<div class="modal-bg" id="m-upload" onclick="bgClose(event,'m-upload')">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-ttl">// ENVIAR ARCHIVOS AL EQUIPO</div>
+    <button class="modal-x" onclick="closeModal('m-upload')">✕</button>
+    <div id="up-form">
+      <div class="drop-z" id="drop-z">
+        <input type="file" id="file-in" multiple accept="image/*,video/*,.pdf,.zip,.rar" onchange="addFiles(this.files)"/>
+        <div style="font-size:30px;margin-bottom:8px;">⬆</div>
+        <div style="font-size:14px;font-weight:500;color:#e8e8f0;margin-bottom:3px;">Arrastrá tus archivos acá</div>
+        <div style="font-size:12px;color:rgba(160,150,200,0.4);">o hacé clic · Fotos, videos, PDF · Máx. 50 MB</div>
+      </div>
+      <div class="f-list" id="f-list"></div>
+      <button class="btn-sv" id="btn-send" onclick="sendFiles()" disabled style="width:100%;">Enviar archivos ↗</button>
+    </div>
+    <div class="up-ok" id="up-ok">
+      <div style="font-size:36px;margin-bottom:10px;">✦</div>
+      <div style="font-size:14px;color:#4ade80;font-weight:500;">¡Archivos enviados!</div>
+      <div style="font-size:12px;color:rgba(160,150,200,0.4);margin-top:4px;">El equipo los recibirá en instantes.</div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ADMIN CLIENTA -->
+<div class="modal-bg" id="m-admin" onclick="bgClose(event,'m-admin')">
+  <div class="modal-box modal-lg" onclick="event.stopPropagation()">
+    <div class="modal-ttl" id="ma-ttl">// NUEVA CLIENTA</div>
+    <button class="modal-x" onclick="closeModal('m-admin')">✕</button>
+
+    <div class="cred-box" id="ma-cred">
+      📋 Take Studio le dará a la clienta:<br>
+      &nbsp;&nbsp;• Usuario: <strong id="ma-u">—</strong><br>
+      &nbsp;&nbsp;• Contraseña inicial: <strong id="ma-p">—</strong>
+    </div>
+
+    <div class="mg">
+      <div class="mfg full">
+        <label class="mfl">// NOMBRE COMPLETO DE LA QUINCEAÑERA</label>
+        <input class="mfi" id="ma-nm" placeholder="Valentina García" oninput="previewCred()"/>
+      </div>
+      <div class="mfg">
+        <label class="mfl">// ETAPA ACTUAL</label>
+        <select class="mfi" id="ma-et">
+          <option value="1">01 · Reunión inicial</option>
+          <option value="2">02 · Video de vida</option>
+          <option value="3">03 · Book fotográfico</option>
+          <option value="4">04 · Selección fotos book</option>
+          <option value="5">05 · Confirmación del evento</option>
+          <option value="6">06 · La fiesta</option>
+          <option value="7">07 · Selección fotos evento</option>
+          <option value="8">08 · Entrega final</option>
+        </select>
+      </div>
+      <div class="mfg">
+        <label class="mfl">// PROGRESO %</label>
+        <input class="mfi" id="ma-pr" type="number" value="0" min="0" max="100"/>
+      </div>
+      <div class="mfg">
+        <label class="mfl">// REVISIONES INCLUIDAS</label>
+        <input class="mfi" id="ma-rv" type="number" value="3" min="1" max="10"/>
+      </div>
+      <div class="mfg full">
+        <label class="mfl">// PACK CONTRATADO</label>
+        <select class="mfi" id="ma-pack">
+          <option value="">— Sin pack asignado —</option>
+          <option value="foto-video">Pack Foto + Video</option>
+          <option value="oro-digital">Pack Oro Digital</option>
+          <option value="black">Pack Black</option>
+        </select>
+      </div>
+      <div class="mfg">
+        <label class="mfl">// OFERTA ESPECIAL (mensaje)</label>
+        <input class="mfi" id="ma-promo-msg" placeholder="Ej: 20% off si cerrás esta semana"/>
+      </div>
+      <div class="mfg">
+        <label class="mfl">// OFERTA VENCE (fecha y hora)</label>
+        <input class="mfi" id="ma-promo-fin" type="datetime-local"/>
+      </div>
+      <div class="mfg full">
+        <label class="mfl">// MENSAJE DE ALERTA (opcional)</label>
+        <input class="mfi" id="ma-al" placeholder="Ej: Tenés fotos pendientes de subir"/>
+      </div>
+    </div>
+
+    <div class="tasks-sec">
+      <span class="tasks-sec-lbl">// NOTAS O TAREAS ADICIONALES PARA ESTA CLIENTA</span>
+      <div id="ma-tasks-list"></div>
+      <button class="btn-add-t" onclick="addAdminTask()">+ Agregar nota/tarea extra</button>
+    </div>
+
+    <div class="err-bar" id="ma-err" style="margin-top:12px;"></div>
+    <div class="modal-ft">
+      <button class="btn-cl" onclick="closeModal('m-admin')">Cancelar</button>
+      <button class="btn-sv" id="btn-ma-sv" onclick="saveCliente()">Guardar clienta</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ══════════════════════════
+   CONFIG
+══════════════════════════ */
+const SUPA_URL   = 'https://ljzxubjlenuaifopuulg.supabase.co';
+const SUPA_KEY   = 'sb_publishable_CJHax81uMC08Lny1LWHnOA_Na0Udfyq';
+const ADMIN_MAIL = 'pablosecoproducciones@gmail.com';
+const WSP_NUM    = '5491123456789'; /* ← reemplazá por tu número real */
+
+const sb = supabase.createClient(SUPA_URL, SUPA_KEY);
+
+/* ══ ETAPAS ══ */
+const ETAPAS = [
+  {n:'01', nom:'Reunión inicial',           desc:'Brief aprobado, contrato firmado y seña abonada.'},
+  {n:'02', nom:'Video de vida',             desc:'Preparación del video cronológico de tu historia.'},
+  {n:'03', nom:'Book fotográfico',          desc:'Sesión de fotos artística previa a la fiesta.'},
+  {n:'04', nom:'Selección fotos del book',  desc:'Elegís las fotos para las impresiones del book.'},
+  {n:'05', nom:'Confirmación del evento',   desc:'Coordinación de horarios y momentos importantes de la fiesta.'},
+  {n:'06', nom:'La fiesta',                 desc:'¡Cobertura fotográfica y de video completa del evento!'},
+  {n:'07', nom:'Selección fotos del evento',desc:'Elegís las fotos del evento para impresiones o álbum.'},
+  {n:'08', nom:'Entrega final',             desc:'Galería completa + video editado. ¡Todo listo!'},
+];
+
+/*
+  TAREAS AUTOMÁTICAS — calculadas desde fecha_fiesta
+  diasAntes: días antes de la fiesta en que abre la tarea (negativo = después)
+  ventana:   días que tiene para completarla (0 = sin fecha de vencimiento)
+  etapa:     a qué etapa pertenece
+*/
+const TAREAS_AUTO = [
+  { etapa:2, diasAntes:120, ventana:14, texto:'Subir ~50 fotos en orden cronológico para el video de vida' },
+  { etapa:2, diasAntes:120, ventana:14, texto:'Elegir la canción para el video de vida' },
+  { etapa:3, diasAntes:105, ventana:0,  texto:'Participar de la reunión Meet para definir el book' },
+  { etapa:3, diasAntes:105, ventana:7,  texto:'Completar el formulario del book (locación, vestuario, fecha, preferencias)' },
+  { etapa:4, diasAntes:58,  ventana:5,  texto:'Revisar la galería del book y seleccionar fotos para impresiones' },
+  { etapa:5, diasAntes:7,   ventana:3,  texto:'Confirmar horarios del evento y momentos importantes (entrada, vals, show, sorpresas)' },
+  { etapa:7, diasAntes:-20, ventana:5,  texto:'Seleccionar fotos del evento para impresiones o álbum (si corresponde)' },
+];
+
+/* ══ ESTADO ══ */
+let _proy=null, _tareasDB=[], _editId=null, _tmpTasks=[], _files=[];
+
+/* ══ HELPERS ══ */
+const $  = id => document.getElementById(id);
+const show  = id => $(id).style.display='block';
+const hide  = id => $(id).style.display='none';
+const flex  = id => $(id).style.display='flex';
+const showL = t  => { $('load-txt').textContent=t||'CARGANDO...'; flex('loading'); };
+const hideL = () => hide('loading');
+
+function toast(msg,tipo=''){
+  const t=$('toast');
+  t.textContent=msg; t.className='toast show'+(tipo?' '+tipo:'');
+  setTimeout(()=>t.className='toast',3600);
+}
+
+/* Fecha ISO → "14 de jun 2025" */
+function fmt(iso){
+  if(!iso) return '—';
+  const [y,m,d]=iso.split('-');
+  const M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return +d+' de '+M[+m-1]+' '+y;
+}
+
+/* Sumar días a fecha ISO */
+function addDias(iso, n){
+  const d=new Date(iso+'T12:00:00');
+  d.setDate(d.getDate()+n);
+  return d.toISOString().split('T')[0];
+}
+
+/* Días que faltan hasta una fecha ISO (puede ser negativo) */
+function diasHasta(iso){
+  const hoy=new Date(); hoy.setHours(0,0,0,0);
+  const dest=new Date(iso+'T12:00:00');
+  return Math.ceil((dest-hoy)/86400000);
+}
+
+/* Badge de vencimiento */
+function badgeVence(iso){
+  if(!iso) return {lbl:'',cls:'v-g'};
+  const d=diasHasta(iso);
+  const fecha=fmt(iso);
+  if(d<0)  return {lbl:'VENCIÓ · '+fecha, cls:'v-done'};
+  if(d<=3) return {lbl:'VENCE EN '+d+' DÍA'+(d===1?'':'S'), cls:'v-r'};
+  if(d<=10)return {lbl:'VENCE '+fecha, cls:'v-y'};
+  return           {lbl:'VENCE '+fecha, cls:'v-g'};
+}
+
+/* Construir credenciales a partir del nombre */
+function toUser(nombre){ return nombre.trim().toLowerCase(); }
+function toPass(nombre){ return nombre.trim().split(/\s+/)[0].toLowerCase()+'2026'; }
+
+/* Email interno — Supabase requiere formato válido, la clienta nunca lo ve */
+function toEmail(nombre){ return toUser(nombre).replace(/\s+/g,'.')+'@takestudio.com.ar'; }
+
+function toggleEye(id){
+  const i=$(id); i.type=i.type==='password'?'text':'password';
+}
+
+/* ══════════════════════════
+   AUTH
+══════════════════════════ */
+function switchTab(t){
+  if(t==='in'){
+    $('tab-in').className='tab on'; $('tab-re').className='tab';
+    show('f-login'); hide('f-reg');
+    $('auth-ttl').textContent='Bienvenida';
+  } else {
+    $('tab-re').className='tab on'; $('tab-in').className='tab';
+    hide('f-login'); show('f-reg');
+    $('auth-ttl').textContent='Activar portal';
+  }
+}
+
+async function doLogin(){
+  const user=$('l-user').value.trim().toLowerCase();
+  const pass=$('l-pass').value.trim();
+  const err=$('l-err'); err.style.display='none';
+  if(!user||!pass){ err.textContent='⚠ Completá usuario y contraseña.'; err.style.display='block'; return; }
+
+  const email = (user===ADMIN_MAIL) ? ADMIN_MAIL : toEmail(user);
+
+  $('btn-li').disabled=true; $('btn-li').textContent='Ingresando...';
+  showL('AUTENTICANDO...');
+  const {data,error}=await sb.auth.signInWithPassword({email, password:pass});
+  if(error){
+    hideL();
+    err.textContent='⚠ Usuario o contraseña incorrectos.'; err.style.display='block';
+    $('btn-li').disabled=false; $('btn-li').textContent='Ingresar al portal';
+    return;
+  }
+  await postLogin(data.user);
+}
+
+async function doRegister(){
+  const user=$('r-user').value.trim().toLowerCase();
+  const passInit=$('r-pass-init').value.trim();
+  const passNew=$('r-pass-new').value.trim();
+  const err=$('r-err'); err.style.display='none';
+
+  if(!user||!passInit||!passNew){ err.textContent='⚠ Completá todos los campos.'; err.style.display='block'; return; }
+  if(passNew.length<6){ err.textContent='⚠ La nueva contraseña debe tener al menos 6 caracteres.'; err.style.display='block'; return; }
+  if(passInit.toLowerCase()!==toPass(user)){
+    err.textContent='⚠ La contraseña inicial no es correcta. Verificá con Take Studio.'; err.style.display='block'; return;
+  }
+
+  $('btn-re').disabled=true; $('btn-re').textContent='Activando...';
+  showL('ACTIVANDO TU PORTAL...');
+
+  const email=toEmail(user);
+
+  /* Intentar login con contraseña inicial — la cuenta ya fue creada por el admin */
+  const {data:existing, error:loginErr}=await sb.auth.signInWithPassword({email, password:passInit});
+  if(existing?.user){
+    /* Cambiar contraseña a la nueva que eligió la clienta */
+    await sb.auth.updateUser({password:passNew});
+    toast('¡Portal activado! Bienvenida 🌟','ok');
+    await postLogin(existing.user);
+    return;
+  }
+
+  /* Si no pudo hacer login, la cuenta no existe o la contraseña inicial es incorrecta */
+  hideL();
+  err.textContent='⚠ Usuario no encontrado. Verificá con Take Studio que tu cuenta esté creada.';
+  err.style.display='block';
+  $('btn-re').disabled=false; $('btn-re').textContent='Activar mi portal';
+}
+
+async function postLogin(user){
+  if(user.email===ADMIN_MAIL){ hideL(); await showAdmin(); }
+  else { showL('CARGANDO TU PORTAL...'); await cargarPortal(user.id); }
+}
+
+async function doLogout(){
+  await sb.auth.signOut();
+  hide('s-portal'); hide('s-admin');
+  hide('tr-portal'); hide('tr-admin'); $('fab').style.display='none';
+  show('tr-login'); flex('s-login');
+  $('l-user').value=''; $('l-pass').value='';
+  $('btn-li').disabled=false; $('btn-li').textContent='Ingresar al portal';
+  $('btn-re').disabled=false; $('btn-re').textContent='Activar mi portal';
+  _proy=null; _tareasDB=[];
+}
+
+/* Sesión persistente al cargar */
+window.addEventListener('DOMContentLoaded', ()=>{
+  hide('s-login'); showL('INICIANDO...');
+
+  // onAuthStateChange dispara SIEMPRE al inicio con INITIAL_SESSION
+  // sea que haya sesión o no — es el método correcto de Supabase
+  sb.auth.onAuthStateChange(async (event, session) => {
+    if(event === 'INITIAL_SESSION') {
+      if(session) {
+        await postLogin(session.user);
+      } else {
+        hideL(); flex('s-login');
+      }
+    }
+  });
+});
+
+['l-pass','l-user'].forEach(id=>{
+  $(id)?.addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+});
+$('r-pass-new')?.addEventListener('keydown',e=>{ if(e.key==='Enter') doRegister(); });
+
+/* ══════════════════════════
+   PORTAL CLIENTE
+══════════════════════════ */
+async function cargarPortal(userId){
+  const {data:p,error}=await sb.from('proyectos').select('*').eq('user_id',userId).single();
+  if(error||!p){
+    hideL(); flex('s-login');
+    $('l-err').textContent='⚠ No se encontró tu proyecto. Contactá a Take Studio.';
+    $('l-err').style.display='block';
+    await sb.auth.signOut(); return;
+  }
+  const {data:ts}=await sb.from('tareas').select('*').eq('proyecto_id',p.id).order('orden');
+  _proy=p; _tareasDB=ts||[];
+  hideL(); renderPortal();
+}
+
+function renderPortal(){
+  const p=_proy;
+  $('p-name').textContent=p.nombre;
+  hide('tr-login'); flex('tr-portal');
+
+  if(!p.fecha_fiesta){
+    $('p-sub').textContent='Activá tu timeline ingresando la fecha de tu fiesta';
+    hide('p-active'); show('p-welcome');
+  } else {
+    const dias=diasHasta(p.fecha_fiesta);
+    $('p-sub').textContent='Fiesta · '+fmt(p.fecha_fiesta)+(p.salon?' · '+p.salon:'')+(p.ciudad?', '+p.ciudad:'');
+    $('p-dias').textContent=dias>0?dias:0;
+    $('p-rev').textContent=p.revisiones||3;
+    $('p-pct').textContent=(p.progreso||0)+'%';
+    $('p-bar').style.width=(p.progreso||0)+'%';
+
+    if(p.alerta_mensaje){ flex('p-alert'); $('p-alert-txt').innerHTML=p.alerta_mensaje; }
+    else hide('p-alert');
+
+    buildTimeline(p, tareasParaEtapa(p));
+    renderPacks();
+    renderPerfil(p);
+    renderSemanasBook();
+    hide('p-welcome'); show('p-active');
+  }
+
+  show('s-portal'); $('fab').style.display='flex';
+  window.scrollTo(0,0);
+}
+
+/* Combina tareas auto (calculadas) con manuales del admin para cada etapa */
+function tareasParaEtapa(p){
+  if(!p.fecha_fiesta) return [];
+  const result=[];
+
+  TAREAS_AUTO.forEach((ta,idx)=>{
+    const fechaVence = ta.ventana>0
+      ? addDias(addDias(p.fecha_fiesta, -ta.diasAntes), ta.ventana)
+      : null;
+
+    /* Buscar si hay registro en DB (por texto exacto) */
+    const enDB=_tareasDB.find(td=>td.texto===ta.texto);
+
+    result.push({
+      id: enDB ? enDB.id : 'auto_'+idx,
+      texto: ta.texto,
+      vence_iso: fechaVence,
+      completada: enDB ? enDB.completada : false,
+      etapa: ta.etapa,
+      es_auto: true,
+      idx_auto: idx,
+    });
+  });
+
+  /* Tareas manuales del admin (las que no son auto) */
+  const textsAuto=TAREAS_AUTO.map(t=>t.texto);
+  _tareasDB.filter(t=>!textsAuto.includes(t.texto)).forEach(t=>{
+    result.push({...t, etapa: t.etapa_ref||_proy.etapa_actual, es_auto:false});
+  });
+
+  return result;
+}
+
+function buildTimeline(proy, todasTareas){
+  const tl=$('p-tl'); tl.innerHTML='';
+  const totalEtapas=ETAPAS.length;
+  const meses=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+
+  ETAPAS.forEach((e,i)=>{
+    const n=i+1;
+    const misTareas=todasTareas.filter(t=>t.etapa===n);
+    const lineH=n<totalEtapas?`<div class="et-line l-now"></div>`:'';
+
+    const total=misTareas.length;
+    const completadas=misTareas.filter(t=>t.completada).length;
+    const todaCompleta=total>0&&completadas===total;
+
+    const cc=todaCompleta?'c-done':'c-now';
+    const ci=todaCompleta?'✓':e.n;
+    const badge=todaCompleta
+      ?'<div class="et-tag tg-done">LISTO</div>'
+      :total>0
+        ?`<div class="et-tag tg-now" style="min-width:60px;text-align:center;">${completadas}/${total}</div>`
+        :'';
+
+    const fechas=misTareas.filter(t=>t.vence_iso).map(t=>t.vence_iso).sort();
+    const fechaLimite=fechas.length?fechas[0]:null;
+    const diasL=fechaLimite?diasHasta(fechaLimite):null;
+    let fechaH='';
+    if(fechaLimite){
+      const color=diasL<=0?'#f87171':diasL<=7?'#f87171':diasL<=14?'#fbbf24':'rgba(160,100,255,0.6)';
+      const txt=diasL<=0?'VENCIDA':diasL<=14?`Vence en ${diasL} días · ${fmt(fechaLimite)}`:`Fecha límite: ${fmt(fechaLimite)}`;
+      fechaH=`<div style="font-family:'Space Mono',monospace;font-size:9px;color:${color};margin-bottom:7px;">${txt}</div>`;
+    }
+
+    let tasksH='';
+    if(misTareas.length){
+      tasksH='<div class="tasks-box">'+misTareas.map(t=>{
+        const b=badgeVence(t.vence_iso);
+        return `<div class="task" onclick="toggleTask('${t.id}',${t.es_auto},${t.idx_auto??-1})">
+          <div class="chk ${t.completada?'on':''}" id="chk-${t.id}"></div>
+          <div class="tk-inf">
+            <div class="tk-nm ${t.completada?'done':''}" id="txt-${t.id}">${t.texto}</div>
+            ${b.lbl?`<span class="tk-v ${b.cls}">⏰ ${b.lbl}</span>`:''}
+          </div>
+        </div>`;
+      }).join('')+'</div>';
+    }
+
+    /* ── Formulario embebido según etapa ── */
+    let formH='';
+
+    if(n===2){
+      // Etapa 2: Google Photos + canción
+      const songs=[
+        ['A Thousand Years','Christina Perri'],
+        ['Perfect','Ed Sheeran'],
+        ['Count on Me','Bruno Mars'],
+        ['Lover','Taylor Swift'],
+        ['La Vie en Rose','Édith Piaf'],
+      ];
+      formH=`<div class="etapa-form" id="form-et2" style="margin-top:12px;">
+        <div class="ef-ttl">// SUBIR MATERIAL</div>
+        <label class="field-lbl" style="margin-top:8px;">LINK DE GOOGLE PHOTOS</label>
+        <input class="field-input" id="crono-link" placeholder="https://photos.google.com/share/..." value="${proy.crono_link||''}"/>
+        <label class="field-lbl">CANCIÓN ELEGIDA</label>
+        <input class="field-input" id="crono-cancion" placeholder="Título y artista..." value="${proy.crono_cancion||''}"/>
+        <div style="font-family:'Space Mono',monospace;font-size:8px;color:rgba(160,100,255,0.55);margin:10px 0 6px;letter-spacing:1.5px;">SUGERENCIAS</div>
+        <div class="songs-list">${songs.map(([nm,art],si)=>`
+          <div class="song-row" onclick="elegirCancion(this,'${nm} – ${art}')">
+            <div class="song-num">0${si+1}</div><div class="song-nm">${nm}</div><div class="song-art">${art}</div>
+          </div>`).join('')}
+        </div>
+        <button class="btn-enviar" onclick="enviarCronologico()">Enviar material ↗</button>
+      </div>`;
+    }
+
+    if(n===3){
+      // Etapa 3: formulario del book
+      const semanas=[];
+      if(proy.fecha_fiesta){
+        const base=new Date(proy.fecha_fiesta+'T12:00:00');
+        base.setDate(base.getDate()-105);
+        const dia=base.getDay();
+        if(dia!==1) base.setDate(base.getDate()+(1-dia+7)%7);
+        for(let s=0;s<4;s++){ const d=new Date(base); d.setDate(d.getDate()+s*7); semanas.push(d); }
+      }
+      const semsH=semanas.map((d,si)=>{
+        const lbl='Semana del '+d.getDate()+' de '+meses[d.getMonth()];
+        const ocup=si===2;
+        return `<div class="sem-row${ocup?' sem-ocup-row':''}" ${ocup?'style="opacity:.45;cursor:not-allowed;"':''} onclick="${ocup?'':'selSemBook(this)'}">
+          <span>${lbl}</span>
+          ${ocup?'<span class="sem-ocup">OCUPADA</span>':'<span class="sem-disp">DISPONIBLE</span>'}
+        </div>`;
+      }).join('');
+      formH=`<div class="etapa-form" id="form-et3" style="margin-top:12px;">
+        <div class="ef-ttl">// FORMULARIO DEL BOOK</div>
+        <label class="field-lbl" style="margin-top:8px;">SEMANA DISPONIBLE</label>
+        <div class="semanas-wrap">${semsH}</div>
+        <label class="field-lbl">LOCACIÓN</label>
+        <div class="opciones-wrap" id="locs-wrap">
+          ${['Palacio','Hotel','Urbano','Jardín','Estudio'].map(o=>`<div class="op-chip" onclick="selChip('locs-wrap',this)">${o}</div>`).join('')}
+        </div>
+        <label class="field-lbl">ESTILO</label>
+        <div class="opciones-wrap" id="estilo-wrap">
+          ${['Editorial','Natural','Fashion','Romántico'].map(o=>`<div class="op-chip" onclick="selChip('estilo-wrap',this)">${o}</div>`).join('')}
+        </div>
+        <label class="field-lbl">NOTAS (opcional)</label>
+        <input class="field-input" id="book-notas" placeholder="Vestuario, ideas, preferencias..."/>
+        <button class="btn-enviar" onclick="enviarBook()">Confirmar book ↗</button>
+        <div class="upsell-box" id="upsell-drone" style="display:none;">
+          <div class="upsell-txt">¿Sumás <strong>Drone 4K</strong> para el book? Tomas aéreas únicas.</div>
+          <button class="btn-upsell" onclick="consultarAdicional('Drone 4K para el book')">💬 Agregar</button>
+        </div>
+      </div>`;
+    }
+
+    if(n===4){
+      // Etapa 4: links del book + selección fotos
+      formH=`<div class="etapa-form" id="form-et4" style="margin-top:12px;">
+        <div class="ef-ttl">// MATERIAL DEL BOOK</div>
+        <label class="field-lbl" style="margin-top:8px;">LINK DE VIDEO DEL BOOK</label>
+        <input class="field-input" id="mb-video" placeholder="https://..." value="${proy.mb_video||''}"/>
+        <label class="field-lbl">LINK DE FOTOS (Google Photos)</label>
+        <input class="field-input" id="mb-fotos" placeholder="https://photos.google.com/share/..." value="${proy.mb_fotos||''}"/>
+        <button class="btn-enviar" onclick="enviarMaterialBook()" style="margin-bottom:14px;">Guardar links ↗</button>
+        <div class="ef-ttl">// SELECCIÓN DE FOTOS PARA IMPRESIONES</div>
+        <div class="contador-box">
+          <div class="contador-lbl">Tu pack incluye</div>
+          <div class="contador-n">10 + 20 fotos</div>
+        </div>
+        <label class="field-lbl" style="margin-top:8px;">LINK CON TU SELECCIÓN</label>
+        <input class="field-input" id="sel-link" placeholder="https://photos.google.com/share/..." value="${proy.sel_fotos_link||''}"/>
+        <p style="font-size:10px;color:rgba(160,150,200,0.45);margin-top:6px;line-height:1.5;">Seleccioná las mejores fotos en Google Photos y pegá el link acá.</p>
+        <button class="btn-enviar" onclick="enviarSeleccion()">Enviar selección ↗</button>
+        <div class="upsell-box" id="upsell-impresiones" style="display:none;">
+          <div class="upsell-txt">¿Querés más impresiones? Podés sumar fotos adicionales con descuento.</div>
+          <button class="btn-upsell" onclick="consultarAdicional('Impresiones adicionales')">💬 Agregar</button>
+        </div>
+      </div>`;
+    }
+
+    const el=document.createElement('div');
+    el.className='et';
+    el.innerHTML=`
+      <div class="et-l"><div class="et-c ${cc}">${ci}</div>${lineH}</div>
+      <div class="et-b">
+        <div class="et-hd"><div class="et-nm nm-now">${e.nom}</div>${badge}</div>
+        ${fechaH}
+        <div class="et-desc d-act">${e.desc}</div>
+        ${tasksH}
+        ${formH}
+      </div>`;
+    tl.appendChild(el);
+  });
+}
+
+async function toggleTask(id, esAuto, idxAuto){
+  const chk=$('chk-'+id), txt=$('txt-'+id);
+  if(!chk||!txt) return;
+  const nueva=!chk.classList.contains('on');
+  chk.classList.toggle('on'); txt.classList.toggle('done');
+
+  if(!esAuto){
+    /* Tarea manual: actualizar directamente */
+    await sb.from('tareas').update({completada:nueva}).eq('id',id);
+    const t=_tareasDB.find(x=>x.id===id); if(t) t.completada=nueva;
+  } else {
+    /* Tarea auto: buscar en DB o crear registro */
+    const enDB=_tareasDB.find(t=>t.id===id);
+    if(enDB){
+      await sb.from('tareas').update({completada:nueva}).eq('id',id);
+      enDB.completada=nueva;
+    } else {
+      const ta=TAREAS_AUTO[idxAuto];
+      if(ta&&_proy){
+        const {data:ins}=await sb.from('tareas').insert({
+          proyecto_id:_proy.id,
+          texto:ta.texto,
+          etapa_ref:ta.etapa,
+          completada:nueva,
+          orden:idxAuto,
+        }).select().single();
+        if(ins){ _tareasDB.push(ins); /* actualizar id del elemento */ }
+      }
+    }
+  }
+}
+
+/* Modal fecha fiesta */
+async function guardarFecha(){
+  const fecha=$('mf-fecha').value;
+  const errEl=$('mf-err'); errEl.style.display='none';
+  if(!fecha){ errEl.textContent='⚠ Seleccioná una fecha.'; errEl.style.display='block'; return; }
+  const btn=$('btn-mf-sv'); btn.disabled=true; btn.textContent='Guardando...';
+  const {error}=await sb.from('proyectos').update({
+    fecha_fiesta:fecha,
+    salon:$('mf-salon').value||null,
+    ciudad:$('mf-ciudad').value||null,
+  }).eq('id',_proy.id);
+  if(error){ errEl.textContent='⚠ Error al guardar. Intentá de nuevo.'; errEl.style.display='block'; btn.disabled=false; btn.textContent='Guardar fecha'; return; }
+  _proy.fecha_fiesta=fecha;
+  _proy.salon=$('mf-salon').value||null;
+  _proy.ciudad=$('mf-ciudad').value||null;
+  closeModal('m-fecha');
+  toast('¡Fecha guardada! Ya podés ver tu timeline 🌟','ok');
+  renderPortal();
+  btn.disabled=false; btn.textContent='Guardar fecha';
+}
+
+/* ══ WHATSAPP ══ */
+function abrirWsp(){
+  const n=_proy?_proy.nombre:'';
+  window.open('https://wa.me/'+WSP_NUM+'?text='+encodeURIComponent('Hola Take Studio! Soy '+n+', quería consultarles sobre mi proyecto 🌟'),'_blank');
+}
+
+/* ══ MODALES ══ */
+function openModal(id){ $(id).style.display='flex'; }
+function closeModal(id){
+  hide(id);
+  /* resetear upload */
+  if(id==='m-upload'){ show('up-form'); hide('up-ok'); _files=[]; renderFiles(); }
+}
+function bgClose(e,id){ if(e.target===$(id)) closeModal(id); }
+
+/* ══ UPLOAD ══ */
+function addFiles(fs){
+  Array.from(fs).forEach(f=>{ if(f.size<=50*1024*1024&&!_files.find(x=>x.name===f.name)) _files.push(f); });
+  renderFiles(); $('file-in').value='';
+}
+function removeFile(i){ _files.splice(i,1); renderFiles(); }
+function renderFiles(){
+  const ico=n=>{const e=n.split('.').pop().toLowerCase();return['jpg','jpeg','png','webp','gif'].includes(e)?'🖼':['mp4','mov','avi'].includes(e)?'🎬':e==='pdf'?'📄':'📎';};
+  $('f-list').innerHTML=_files.map((f,i)=>`
+    <div class="f-item">
+      <span style="font-size:15px;">${ico(f.name)}</span>
+      <span class="f-nm">${f.name}</span>
+      <span class="f-sz">${(f.size/1024/1024).toFixed(1)} MB</span>
+      <button class="f-del" onclick="removeFile(${i})">✕</button>
+    </div>`).join('');
+  $('btn-send').disabled=_files.length===0;
+}
+function sendFiles(){
+  $('btn-send').textContent='Enviando...'; $('btn-send').disabled=true;
+  setTimeout(()=>{ hide('up-form'); show('up-ok'); _files=[]; setTimeout(()=>closeModal('m-upload'),3000); },1800);
+}
+const dz=$('drop-z');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');addFiles(e.dataTransfer.files);});
+
+
+/* ══ SECCIONES EXTRAS ══ */
+
+function elegirCancion(el, nombre){
+  document.querySelectorAll('.song-row').forEach(s=>s.classList.remove('sel'));
+  el.classList.add('sel');
+  const inp = $('crono-cancion');
+  if(inp) inp.value = nombre;
+}
+
+function selChip(wrapId, el){
+  document.querySelectorAll('#'+wrapId+' .op-chip').forEach(b=>b.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+async function enviarCronologico(){
+  const link = $('crono-link')?.value?.trim();
+  const cancion = $('crono-cancion')?.value?.trim();
+  if(!link){ toast('⚠ Pegá el link de Google Photos','err'); return; }
+  if(!cancion){ toast('⚠ Elegí o escribí la canción','err'); return; }
+  const btn = document.querySelector('#form-et2 .btn-enviar');
+  if(btn){ btn.disabled=true; btn.textContent='Guardando...'; }
+  const {error} = await sb.from('proyectos').update({
+    crono_link: link,
+    crono_cancion: cancion,
+  }).eq('id', _proy.id);
+  if(error){ toast('⚠ Error al guardar. Intentá de nuevo.','err'); if(btn){btn.disabled=false;btn.textContent='Enviar material ↗';} return; }
+  _proy.crono_link = link;
+  _proy.crono_cancion = cancion;
+  if(btn){ btn.textContent='✓ CONFIRMADO'; btn.style.background='rgba(80,220,150,0.2)'; btn.style.border='1px solid rgba(80,220,150,0.4)'; btn.style.color='#4ade80'; }
+  toast('¡Material guardado! El equipo de Take Studio lo recibió 🌟','ok');
+}
+
+function renderSemanasBook(){
+  const wrap = $('semanas-wrap');
+  if(!wrap) return;
+  // Calcular semanas disponibles desde 105 días antes de la fiesta
+  const semanas = [];
+  if(_proy?.fecha_fiesta){
+    const base = new Date(_proy.fecha_fiesta + 'T12:00:00');
+    base.setDate(base.getDate() - 105);
+    // Ir al lunes más cercano
+    const dia = base.getDay();
+    if(dia!==1) base.setDate(base.getDate() + (1 - dia + 7)%7);
+    for(let i=0;i<4;i++){
+      const d = new Date(base);
+      d.setDate(d.getDate() + i*7);
+      semanas.push(d);
+    }
+  } else {
+    // Sin fecha: mostrar semanas de ejemplo
+    const hoy = new Date();
+    for(let i=1;i<=4;i++){
+      const d = new Date(hoy);
+      d.setDate(d.getDate() + i*7);
+      semanas.push(d);
+    }
+  }
+  const meses=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  wrap.innerHTML = semanas.map((d,i)=>{
+    const lbl = 'Semana del '+d.getDate()+' de '+meses[d.getMonth()];
+    const ocup = i===2; // ejemplo: tercera semana ocupada
+    return `<div class="sem-row ${ocup?'':''}" style="${ocup?'opacity:.45;cursor:not-allowed;':''}" onclick="${ocup?'':'selSemBook(this)'}">
+      <span>${lbl}</span>
+      ${ocup?'<span class="sem-ocup">OCUPADA</span>':'<span class="sem-disp">DISPONIBLE</span>'}
+    </div>`;
+  }).join('');
+}
+
+function selSemBook(el){
+  document.querySelectorAll('.sem-row').forEach(s=>s.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+async function enviarBook(){
+  const semana = document.querySelector('.sem-row.sel')?.querySelector('span')?.textContent;
+  const loc = document.querySelector('#locs-wrap .op-chip.sel')?.textContent;
+  const estilo = document.querySelector('#estilo-wrap .op-chip.sel')?.textContent;
+  const notas = $('book-notas')?.value?.trim();
+  if(!semana){ toast('⚠ Elegí una semana disponible','err'); return; }
+  if(!loc){ toast('⚠ Elegí una locación','err'); return; }
+  if(!estilo){ toast('⚠ Elegí un estilo de producción','err'); return; }
+  const btn = document.querySelector('#form-et3 .btn-enviar');
+  if(btn){ btn.disabled=true; btn.textContent='Guardando...'; }
+  const {error} = await sb.from('proyectos').update({
+    book_semana: semana,
+    book_locacion: loc,
+    book_estilo: estilo,
+    book_notas: notas||null,
+  }).eq('id', _proy.id);
+  if(error){ toast('⚠ Error al guardar. Intentá de nuevo.','err'); if(btn){btn.disabled=false;btn.textContent='Confirmar book ↗';} return; }
+  _proy.book_semana=semana; _proy.book_locacion=loc; _proy.book_estilo=estilo; _proy.book_notas=notas||null;
+  if(btn){ btn.textContent='✓ CONFIRMADO'; btn.style.background='rgba(80,220,150,0.2)'; btn.style.border='1px solid rgba(80,220,150,0.4)'; btn.style.color='#4ade80'; }
+  toast('¡Book confirmado! El equipo de Take Studio lo recibió 🌟','ok');
+  const ud = $('upsell-drone');
+  if(ud) ud.style.display='flex';
+}
+
+async function enviarMaterialBook(){
+  const video = $('mb-video')?.value?.trim();
+  const fotos = $('mb-fotos')?.value?.trim();
+  if(!video && !fotos){ toast('⚠ Completá al menos un link','err'); return; }
+  const btn = document.querySelector('#form-et4 .btn-enviar');
+  if(btn){ btn.disabled=true; btn.textContent='Guardando...'; }
+  const {error} = await sb.from('proyectos').update({
+    mb_video: video||null,
+    mb_fotos: fotos||null,
+  }).eq('id', _proy.id);
+  if(error){ toast('⚠ Error al guardar. Intentá de nuevo.','err'); if(btn){btn.disabled=false;btn.textContent='Guardar links ↗';} return; }
+  _proy.mb_video=video||null; _proy.mb_fotos=fotos||null;
+  if(btn){ btn.textContent='✓ CONFIRMADO'; btn.style.background='rgba(80,220,150,0.2)'; btn.style.border='1px solid rgba(80,220,150,0.4)'; btn.style.color='#4ade80'; }
+  toast('¡Links guardados! El equipo de Take Studio los recibió 🌟','ok');
+}
+
+function actualizarContador(){
+  const link = $('sel-link')?.value?.trim();
+  // Si hay link, simular que marcó algunas fotos
+  const cnt = $('cnt-fotos');
+  if(cnt) cnt.textContent = link ? '10 / 10' : '0 / 10';
+}
+
+async function enviarSeleccion(){
+  const link = $('sel-link')?.value?.trim();
+  if(!link){ toast('⚠ Pegá el link con tu selección de fotos','err'); return; }
+  const btns = document.querySelectorAll('#form-et4 .btn-enviar');
+  const btn = btns[btns.length-1];
+  if(btn){ btn.disabled=true; btn.textContent='Guardando...'; }
+  const {error} = await sb.from('proyectos').update({
+    sel_fotos_link: link,
+  }).eq('id', _proy.id);
+  if(error){ toast('⚠ Error al guardar. Intentá de nuevo.','err'); if(btn){btn.disabled=false;btn.textContent='Enviar selección ↗';} return; }
+  _proy.sel_fotos_link=link;
+  if(btn){ btn.textContent='✓ CONFIRMADO'; btn.style.background='rgba(80,220,150,0.2)'; btn.style.border='1px solid rgba(80,220,150,0.4)'; btn.style.color='#4ade80'; }
+  toast('¡Selección enviada! El equipo de Take Studio la recibió 🌟','ok');
+  const ui = $('upsell-impresiones');
+  if(ui) ui.style.display='flex';
+}
+
+/* ══════════════════════════
+   ADMIN
+══════════════════════════ */
+async function showAdmin(){
+  hide('tr-login'); hide('tr-portal'); flex('tr-admin');
+  hide('s-login'); hide('s-portal'); show('s-admin');
+  window.scrollTo(0,0);
+  await loadClients();
+}
+
+async function loadClients(){
+  const g=$('grid');
+  g.innerHTML='<div class="empty"><div class="empty-i">✦</div>Cargando...</div>';
+  const {data,error}=await sb.from('proyectos').select('*').order('created_at',{ascending:false});
+  if(error||!data||!data.length){
+    g.innerHTML='<div class="empty"><div class="empty-i">✦</div>Todavía no hay clientas.<br>Creá la primera con el botón de arriba.</div>';
+    return;
+  }
+  /* Tareas pendientes por proyecto */
+  const {data:tAll}=await sb.from('tareas').select('proyecto_id,completada');
+
+  g.innerHTML=data.map(p=>{
+    const dias=p.fecha_fiesta?diasHasta(p.fecha_fiesta):null;
+    const ini=p.nombre.split(/\s+/).map(w=>w[0]).join('').substring(0,2).toUpperCase();
+    const etNom=ETAPAS[(p.etapa_actual||1)-1]?.nom||'—';
+    const pendDB=(tAll||[]).filter(t=>t.proyecto_id===p.id&&!t.completada).length;
+    const sinFecha=!p.fecha_fiesta;
+    const diasClass=sinFecha?'cc-dias warn':dias!==null&&dias<7?'cc-dias warn':'cc-dias';
+    const diasTxt=sinFecha?'⏳ SIN FECHA':dias!==null?(dias>0?dias+' días':'¡HOY!'):'—';
+    return `<div class="cc">
+      <div class="cc-top">
+        <div class="cc-av">${ini}</div>
+        <div class="${diasClass}">${diasTxt}</div>
+      </div>
+      <div class="cc-nm">${p.nombre}</div>
+      <div class="cc-fecha">${fmt(p.fecha_fiesta)}${p.ciudad?' · '+p.ciudad:''}</div>
+      <div class="cc-et">ETAPA ${p.etapa_actual||1} · ${etNom}</div>
+      <div class="cc-pb"><div class="cc-pf" style="width:${p.progreso||0}%"></div></div>
+      <div class="cc-pl">${p.progreso||0}% completado${pendDB?' · '+pendDB+' pendiente'+(pendDB>1?'s':''):''}</div>
+      <div class="cc-acts">
+        <button class="cc-btn cc-ed" onclick="openAdminModal('${p.id}')">Editar</button>
+        <button class="cc-btn cc-dl" onclick="deleteCliente('${p.id}','${p.nombre.replace(/'/g,"\\'")}')">Eliminar</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function previewCred(){
+  const nm=$('ma-nm').value.trim();
+  if(!nm){ hide('ma-cred'); return; }
+  show('ma-cred');
+  $('ma-u').textContent=toUser(nm);
+  $('ma-p').textContent=toPass(nm);
+}
+
+async function openAdminModal(id){
+  _editId=id; _tmpTasks=[];
+  $('ma-ttl').textContent=id?'// EDITAR CLIENTA':'// NUEVA CLIENTA';
+  const maErr=$('ma-err'); maErr.style.display='none';
+
+  if(!id){
+    show('ma-cred');
+    $('ma-nm').value=''; $('ma-et').value=1; $('ma-pr').value=0;
+    $('ma-rv').value=3; $('ma-al').value='';
+    $('ma-u').textContent='—'; $('ma-p').textContent='—';
+  } else {
+    hide('ma-cred');
+    const {data:p}=await sb.from('proyectos').select('*').eq('id',id).single();
+    const {data:ts}=await sb.from('tareas').select('*').eq('proyecto_id',id).order('orden');
+    $('ma-nm').value=p.nombre||''; $('ma-et').value=p.etapa_actual||1;
+    $('ma-pr').value=p.progreso||0; $('ma-rv').value=p.revisiones||3;
+    $('ma-al').value=p.alerta_mensaje||'';
+    $('ma-pack').value=p.pack_contratado||'';
+    $('ma-promo-msg').value=p.promo_mensaje||'';
+    $('ma-promo-fin').value=p.promo_fin?p.promo_fin.slice(0,16):'';
+    /* Solo tareas manuales (las auto se calculan) */
+    const textsAuto=TAREAS_AUTO.map(t=>t.texto);
+    _tmpTasks=(ts||[]).filter(t=>!textsAuto.includes(t.texto)).map(t=>({...t}));
+  }
+  renderAdminTasks();
+  openModal('m-admin');
+}
+
+function renderAdminTasks(){
+  $('ma-tasks-list').innerHTML=_tmpTasks.map((t,i)=>`
+    <div class="ta-row">
+      <input class="mfi t-tx" value="${t.texto||''}" placeholder="Descripción de la tarea..." oninput="_tmpTasks[${i}].texto=this.value"/>
+      <input class="mfi t-vc" value="${t.vence||''}" placeholder="VENCE 15 ABR" oninput="_tmpTasks[${i}].vence=this.value"/>
+      <select class="mfi t-ug" onchange="_tmpTasks[${i}].urgencia=this.value">
+        <option value="urgente" ${t.urgencia==='urgente'?'selected':''}>🔴 urgente</option>
+        <option value="pronto"  ${t.urgencia==='pronto'?'selected':''}>🟡 pronto</option>
+        <option value="ok"      ${!t.urgencia||t.urgencia==='ok'?'selected':''}>🟢 ok</option>
+      </select>
+      <button class="btn-del-t" onclick="_tmpTasks.splice(${i},1);renderAdminTasks()">✕</button>
+    </div>`).join('');
+}
+
+function addAdminTask(){
+  _tmpTasks.push({texto:'',vence:'',urgencia:'ok'});
+  renderAdminTasks();
+  $('ma-tasks-list').lastElementChild?.querySelector('input')?.focus();
+}
+
+async function saveCliente(){
+  const btn=$('btn-ma-sv');
+  const nombre=$('ma-nm').value.trim();
+  const errEl=$('ma-err'); errEl.style.display='none';
+  if(!nombre){ errEl.textContent='⚠ El nombre es requerido.'; errEl.style.display='block'; return; }
+
+  btn.disabled=true; btn.textContent='Guardando...';
+
+  const pd={
+    nombre,
+    etapa_actual:+$('ma-et').value||1,
+    progreso:+$('ma-pr').value||0,
+    revisiones:+$('ma-rv').value||3,
+    alerta_mensaje:$('ma-al').value||null,
+    pack_contratado:$('ma-pack').value||null,
+    promo_mensaje:$('ma-promo-msg').value||null,
+    promo_fin:$('ma-promo-fin').value||null,
+  };
+
+  try{
+    let pid=_editId;
+
+    if(!_editId){
+      /* Crear usuario via Edge Function (sin rate limit ni emails) */
+      const email=toEmail(nombre);
+      const pass=toPass(nombre);
+      const res=await fetch('https://ljzxubjlenuaifopuulg.supabase.co/functions/v1/crear-usuario',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({email,password:pass}),
+      });
+      const result=await res.json();
+      if(result.error) throw new Error(result.error);
+      const {data:np,error:pe}=await sb.from('proyectos').insert({
+        ...pd, user_id:result.user_id, subtitulo:'Sus 15 años'
+      }).select().single();
+      if(pe) throw new Error(pe.message);
+      pid=np.id;
+      toast('Clienta creada ✓  Usuario: "'+toUser(nombre)+'"  Contraseña: "'+pass+'"','ok');
+    } else {
+      const {error:ue}=await sb.from('proyectos').update(pd).eq('id',_editId);
+      if(ue) throw new Error(ue.message);
+      /* Borrar tareas manuales anteriores */
+      const textsAuto=TAREAS_AUTO.map(t=>t.texto);
+      const {data:viejas}=await sb.from('tareas').select('id,texto').eq('proyecto_id',_editId);
+      const idsManual=(viejas||[]).filter(t=>!textsAuto.includes(t.texto)).map(t=>t.id);
+      if(idsManual.length) await sb.from('tareas').delete().in('id',idsManual);
+      toast('Clienta actualizada ✓','ok');
+    }
+
+    /* Insertar tareas manuales nuevas */
+    const tIns=_tmpTasks.filter(t=>t.texto?.trim()).map((t,i)=>({
+      proyecto_id:pid, texto:t.texto, vence:t.vence||null,
+      urgencia:t.urgencia||'ok', completada:false, orden:100+i,
+    }));
+    if(tIns.length) await sb.from('tareas').insert(tIns);
+
+    closeModal('m-admin');
+    await loadClients();
+  } catch(err){
+    errEl.textContent='⚠ '+err.message; errEl.style.display='block';
+  }
+
+  btn.disabled=false; btn.textContent='Guardar clienta';
+}
+
+async function deleteCliente(id,nombre){
+  if(!confirm('¿Eliminar a '+nombre+'? Esta acción no se puede deshacer.')) return;
+  await sb.from('proyectos').delete().eq('id',id);
+  toast(nombre+' eliminada','err');
+  await loadClients();
+}
+
+/* ══════════════════════════
+   PACKS / SERVICIOS
+══════════════════════════ */
+const WSP_NICOLAS = '5491125126384';
+
+const PACKS = [
+  {
+    id:'foto-video',
+    nom:'Pack Foto + Video',
+    precio:'Consultá precio',
+    emoji:'📸',
+    secciones:[
+      { ttl:'PRE-EVENTO', items:['Video cronológico para proyectar en la fiesta','Revisión y armado del cronológico con música elegida','Reunión de planificación del book (Meet)'] },
+      { ttl:'BOOK PREVIO', items:['Producción de book fotográfico en locación','Cobertura de video del book','1 fotógrafo + 1 filmmaker','Asistencia en poses y dirección'] },
+      { ttl:'EVENTO', items:['Cobertura completa del evento','1 fotógrafo + 1 filmmaker'] },
+      { ttl:'POST EVENTO', items:['Edición profesional de fotos','Edición del video resumen del evento','Selección de fotos para impresiones (si corresponde)'] },
+      { ttl:'ENTREGA', items:['Entrega final digital en pendrive'] },
+    ]
+  },
+  {
+    id:'oro-digital',
+    nom:'Pack Oro Digital',
+    precio:'Consultá precio',
+    emoji:'✨',
+    secciones:[
+      { ttl:'PRE-EVENTO', items:['Video cronológico','Reunión de planificación del book'] },
+      { ttl:'BOOK', items:['Producción de fotos y video en locación','Equipo técnico completo'] },
+      { ttl:'EVENTO', items:['Cobertura completa foto y video'] },
+      { ttl:'EXTRAS ORO', items:['Edición premium del video','Entrega rápida de material preview','Galería digital online','Material optimizado para redes sociales'] },
+      { ttl:'ENTREGA', items:['Pendrive con material final','Archivos digitales organizados'] },
+    ]
+  },
+  {
+    id:'black',
+    nom:'Pack Black',
+    precio:'Consultá precio',
+    emoji:'🖤',
+    secciones:[
+      { ttl:'PRE-EVENTO', items:['Video cronológico','Reunión de planificación del book','Asesoramiento completo de producción'] },
+      { ttl:'BOOK', items:['Producción completa foto + video','Locación premium','Dirección artística'] },
+      { ttl:'EVENTO', items:['Cobertura completa foto y video','Equipo técnico ampliado si se requiere'] },
+      { ttl:'EXTRAS BLACK', items:['Video especial para entrada al salón','Impresiones del book para exhibición el día del evento','Edición premium cinematográfica','Contenido optimizado para redes'] },
+      { ttl:'POST EVENTO', items:['Selección de fotos para álbum','Edición final completa'] },
+      { ttl:'ENTREGA', items:['Pendrive con todo el material','Coordinación de entrega final en cine / estudio'] },
+    ]
+  },
+];
+
+let _packsOpen = {};
+let _promoTimer = null;
+
+function renderPacks(){
+  const g = $('packs-grid');
+  if(!g) return;
+  const contratado = _proy?.pack_contratado || null;
+  const promoFin   = _proy?.promo_fin || null;
+  const promoMsg   = _proy?.promo_mensaje || null;
+
+  g.innerHTML = PACKS.map(p => {
+    const esContratado = contratado === p.id;
+    const bloqueado    = contratado && !esContratado;
+    const cls          = esContratado ? 'contratado' : 'bloqueado';
+    const badgeCls     = esContratado ? 'badge-ok' : 'badge-lock';
+    const badgeTxt     = esContratado ? '✓ CONTRATADO' : '🔒 NO INCLUIDO';
+    const nomCls       = esContratado ? 'nom-ok' : 'nom-lock';
+    const precCls      = esContratado ? '' : 'lock-p';
+    const isOpen       = _packsOpen[p.id] || esContratado;
+
+    const secsHTML = p.secciones.map(s => `
+      <div class="pack-sec-nm">${s.ttl}</div>
+      <ul class="pack-items ${bloqueado?'lock-items':''}">
+        ${s.items.map(i=>`<li>${i}</li>`).join('')}
+      </ul>`).join('');
+
+    // Promo solo en packs bloqueados con promo activa
+    let promoHTML = '';
+    if(!esContratado && promoFin && promoMsg){
+      promoHTML = `<div class="promo-box">
+        <div class="promo-txt">🔥 <strong>Oferta especial:</strong> ${promoMsg}</div>
+        <div class="promo-timer" id="timer-${p.id}">--:--:--</div>
+      </div>`;
+    }
+
+    const ctaHTML = !esContratado ? `<div class="pack-cta">
+      <button class="btn-contratar" onclick="consultarPack('${p.id}','${p.nom}',true)">💬 Quiero este pack</button>
+      <button class="btn-consultar" onclick="consultarPack('${p.id}','${p.nom}',false)">Consultar precio</button>
+    </div>` : '';
+
+    return `<div class="pack-card ${cls}" id="pack-${p.id}">
+      <div class="pack-top" onclick="togglePack('${p.id}')">
+        <span style="font-size:20px;">${p.emoji}</span>
+        <div class="pack-nom ${nomCls}">${p.nom}</div>
+        <div class="pack-badge ${badgeCls}">${badgeTxt}</div>
+        <span class="chevron ${isOpen?'open':''}" id="chv-${p.id}">▼</span>
+      </div>
+      <div class="pack-body ${isOpen?'open':''}" id="pb-${p.id}">
+        ${secsHTML}
+        ${promoHTML}
+        ${ctaHTML}
+      </div>
+    </div>`;
+  }).join('');
+
+  // Iniciar timers si hay promo
+  if(promoFin) iniciarTimers(promoFin);
+}
+
+function togglePack(id){
+  _packsOpen[id] = !_packsOpen[id];
+  const body = $('pb-'+id);
+  const chv  = $('chv-'+id);
+  if(body.classList.contains('open')){ body.classList.remove('open'); chv.classList.remove('open'); }
+  else { body.classList.add('open'); chv.classList.add('open'); }
+}
+
+
+/* ══ TABS DEL PORTAL ══ */
+function switchPortalTab(tab){
+  ['tareas','contratado','perfil'].forEach(t=>{
+    const pane=$('tab-'+t), btn=$('tbtn-'+t);
+    if(t===tab){ pane.classList.add('active'); btn.classList.add('active'); }
+    else { pane.classList.remove('active'); btn.classList.remove('active'); }
+  });
+}
+
+function consultarAdicional(servicio){
+  const n=_proy?_proy.nombre:'';
+  const msg='Hola Take Studio! Soy '+n+', quisiera consultar sobre el servicio adicional: '+servicio+' 🌟';
+  window.open('https://wa.me/5491125126384?text='+encodeURIComponent(msg),'_blank');
+}
+
+/* Rellenar tab perfil */
+function renderPerfil(p){
+  const initials=p.nombre.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+  const av=$('perfil-av'); if(av) av.textContent=initials;
+  const pnm=$('perfil-nm'); if(pnm) pnm.textContent=p.nombre;
+  const pi_nom=$('pi-nombre'); if(pi_nom) pi_nom.textContent=p.nombre;
+  const pi_pad=$('pi-padres'); if(pi_pad) pi_pad.textContent=p.padres||'—';
+  const pi_fec=$('pi-fecha'); if(pi_fec) pi_fec.textContent=p.fecha_fiesta?fmt(p.fecha_fiesta):'—';
+  const pi_sal=$('pi-salon'); if(pi_sal) pi_sal.textContent=p.salon||'—';
+  const pi_ciu=$('pi-ciudad'); if(pi_ciu) pi_ciu.textContent=p.ciudad||'—';
+  const pi_pk=$('pi-pack'); if(pi_pk) pi_pk.textContent=p.pack_contratado||'—';
+  const pi_rv=$('pi-rev'); if(pi_rv) pi_rv.textContent=(p.revisiones||3)+' incluidas';
+}
+
+function consultarPack(packId, packNom, quiereContratar){
+  const nom  = _proy?.nombre || '';
+  const accion = quiereContratar ? 'Me interesa contratar' : 'Quiero consultar el precio de';
+  const msg  = `Hola Nicolás! Soy ${nom} 🌟 ${accion} el ${packNom} para mi fiesta. ¿Me podés dar info?`;
+  window.open('https://wa.me/'+WSP_NICOLAS+'?text='+encodeURIComponent(msg),'_blank');
+}
+
+function iniciarTimers(fechaFin){
+  if(_promoTimer) clearInterval(_promoTimer);
+  const fin = new Date(fechaFin).getTime();
+  function tick(){
+    const diff = fin - Date.now();
+    if(diff <= 0){ PACKS.forEach(p=>{ const t=$('timer-'+p.id); if(t) t.textContent='EXPIRÓ'; }); return; }
+    const h = Math.floor(diff/3600000);
+    const m = Math.floor((diff%3600000)/60000);
+    const s = Math.floor((diff%60000)/1000);
+    const txt = String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+    PACKS.forEach(p=>{ const t=$('timer-'+p.id); if(t) t.textContent=txt; });
+  }
+  tick();
+  _promoTimer = setInterval(tick, 1000);
+}
+</script>
+</body>
+</html>
